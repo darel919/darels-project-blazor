@@ -187,9 +187,9 @@ An upload needs free space of at least twice its size, both on the share and on 
 
 - `/health/live` reports process liveness.
 - `/health/ready` reports readiness, including database and required media storage. A rejected password, unreachable server or missing folder makes readiness fail, and the log and admin Status page say which.
-- The storage check writes a temporary file into `dp-uploads`. The result is cached for 5 seconds, so the file is written at most every 5 seconds.
+- The storage check writes a temporary file into `dp-uploads`. Readiness and page views reuse the result for 5 seconds. Uploads, thumbnails and publishing run a fresh check before writing.
 - Playback errors: the watch page posts to `POST /api/playback-errors` (anonymous). The app logs a warning and stores nothing. It accepts error codes 0 to 4 and a safe project ID, limits the body to 256 bytes, and allows 30 reports per minute for all clients together. Reports appear only in the container log.
-- The image's `HEALTHCHECK` runs `dotnet dpOnDotnet.dll healthcheck`, which calls `http://127.0.0.1:8080/health/ready` with a 5 second timeout and exits 0 or 1. An optional URL can be passed: `dotnet dpOnDotnet.dll healthcheck http://127.0.0.1:8080/health/ready`.
+- The image's `HEALTHCHECK` runs `dotnet dpOnDotnet.dll healthcheck`, which calls `/health/ready` on `127.0.0.1`, using the first port in `ASPNETCORE_HTTP_PORTS` (8080 when unset), with a 5 second timeout and exits 0 or 1. An optional URL can be passed: `dotnet dpOnDotnet.dll healthcheck http://127.0.0.1:8080/health/ready`.
 - The check runs every 30 seconds with a 10 second timeout, 20 second start period and 3 retries.
 - Docker does not restart an unhealthy container by itself. Configure Dokploy or an operator alert if unhealthy containers need action.
 - During a share outage, liveness stays up while readiness fails, which is the intended distinction.
@@ -208,6 +208,8 @@ dotnet dpOnDotnet.dll import --projects p.json --categories c.json --media-root 
 - `--media-root` is a local folder used to report missing files; leave it out in SMB mode.
 - A re-run skips existing rows. `--update-unedited` replaces only rows still at version 1 with origin `pocketbase`.
 - A non-zero exit status means failure.
+- If any record is rejected, the whole run is rolled back and nothing is saved.
+- A second record with an ID already seen in the same file is skipped and listed in the report. A category reference that does not exist is listed as missing and not linked.
 - Options: `--projects` and `--categories` (required), `--media-root`, `--dry-run`, `--report <file>`, `--update-unedited`.
 
 ## 11. Backup and restore

@@ -20,7 +20,7 @@ else if (project is { } video && playback is { } source)
     <PageMeta Title="@TitleFor(video)"
               Description="@Summary(video)"
               Path="@WatchPath(video.Id)"
-              ImagePath="@ThumbnailPathFor(video)"
+              ImageUrl="@ThumbnailUrlFor(video)"
               OgType="video.other"
               Robots="@RobotsDirective"
               JsonLd="@JsonLdFor(video, source)" />
@@ -143,10 +143,9 @@ else
     private string TitleFor(Project video) => $"{video.Title} · darel's Projects";
 
     private string? JsonLdFor(Project video, PlaybackSource source) =>
-        isPublic && ThumbnailPathFor(video) is not null ? VideoJsonLd.Build(video, Origin, source) : null;
+        isPublic && ThumbnailUrlFor(video) is { } thumbnail ? VideoJsonLd.Build(video, Origin, source, thumbnail) : null;
 
-    private string? ThumbnailPathFor(Project video) =>
-        MediaStorage.ResolveThumbnail(video.Id) is null ? null : MediaUrls.Thumbnail(video.Id);
+    private string? ThumbnailUrlFor(Project video) => VideoThumbnail.UrlFor(video, MediaStorage, Origin);
 
     private static string WatchPath(string id) => $"/watch?v={Uri.EscapeDataString(id)}";
 

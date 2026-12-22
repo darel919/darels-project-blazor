@@ -14,7 +14,7 @@ internal sealed class MediaDelivery(IMediaStorage storage, MediaAccessGate gate)
 
         var access = await gate.GrantAsync(http.User, legacy.ProjectId, ct);
         return access is { } granted
-            ? Deliver(http, granted, legacy.FileName, storage.ResolveLegacyFile(legacy.FileName))
+            ? Deliver(http, granted, legacy.FileName, storage.ResolveLegacyFile(legacy.FileName), versioned: false)
             : Results.NotFound();
     }
 
@@ -27,7 +27,7 @@ internal sealed class MediaDelivery(IMediaStorage storage, MediaAccessGate gate)
 
         var access = await gate.GrantAsync(http.User, projectId, ct);
         return access is { } granted
-            ? Deliver(http, granted, path, storage.ResolveAssetFile(projectId, version, path))
+            ? Deliver(http, granted, path, storage.ResolveAssetFile(projectId, version, path), versioned: true)
             : Results.NotFound();
     }
 
@@ -58,7 +58,7 @@ internal sealed class MediaDelivery(IMediaStorage storage, MediaAccessGate gate)
         return granted == MediaAccess.Public ? MediaResults.Placeholder(http) : Results.NotFound();
     }
 
-    private IResult Deliver(HttpContext http, MediaAccess access, string name, MediaFile? file)
+    private IResult Deliver(HttpContext http, MediaAccess access, string name, MediaFile? file, bool versioned)
     {
         var contentType = MediaContentTypes.For(name);
         if (contentType is null)
@@ -71,6 +71,6 @@ internal sealed class MediaDelivery(IMediaStorage storage, MediaAccessGate gate)
             return storage.IsMounted() ? Results.NotFound() : ServiceUnavailableResult.Create(http);
         }
 
-        return MediaResults.File(http, storage, file, contentType, access, MediaContentTypes.IsPlaylist(name));
+        return MediaResults.File(http, storage, file, contentType, access, MediaContentTypes.IsPlaylist(name), versioned);
     }
 }

@@ -389,8 +389,11 @@ public sealed class JobServiceTests : IDisposable
         public Task WriteAsync(string actor, string action, string target, string outcome, string? detail, CancellationToken ct) =>
             Task.CompletedTask;
 
-        public Task<IReadOnlyList<AuditEntry>> SearchAsync(string? text, int limit, int offset, CancellationToken ct) =>
+        public Task<IReadOnlyList<AuditEntry>> SearchAsync(AuditFilter filter, int limit, int offset, CancellationToken ct) =>
             throw new NotSupportedException();
+
+        public Task<IReadOnlyList<string>> OutcomesAsync(CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<string>>([]);
     }
 
     private sealed class FillingMediaFiles(string root) : IMediaFiles

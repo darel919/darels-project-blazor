@@ -9,6 +9,10 @@ public sealed record VideoStream(int Index, string Codec, int Width, int Height,
 {
     public bool HasHdrSignal => Hdr is HdrKind.Hdr10 or HdrKind.Hlg
         || (Hdr == HdrKind.DolbyVision && ColorTransfer is "smpte2084" or "arib-std-b67");
+
+    public string? TimeBase { get; init; }
+
+    public string? DisplayAspectRatio { get; init; }
 }
 
 public sealed record AudioStream(int Index, string Codec, int Channels, string? ChannelLayout, string? Language, string? Title, bool IsDefault);

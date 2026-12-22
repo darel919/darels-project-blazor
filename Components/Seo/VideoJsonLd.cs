@@ -19,7 +19,7 @@ public static class VideoJsonLd
         Encoder = JavaScriptEncoder.Default,
     };
 
-    public static string? Build(Project project, PublicOrigin origin, PlaybackSource playback)
+    public static string? Build(Project project, PublicOrigin origin, PlaybackSource playback, string thumbnailUrl)
     {
         if (string.IsNullOrWhiteSpace(project.Description))
         {
@@ -32,7 +32,7 @@ public static class VideoJsonLd
             ["@type"] = "VideoObject",
             ["name"] = project.Title,
             ["description"] = DescriptionText.Plain(project.Description),
-            ["thumbnailUrl"] = new[] { origin.Absolute(MediaUrls.Thumbnail(project.Id)).ToString() },
+            ["thumbnailUrl"] = new[] { thumbnailUrl },
             ["uploadDate"] = project.CreatedAt.ToString("O", CultureInfo.InvariantCulture),
             ["url"] = origin.Absolute($"/watch?v={Uri.EscapeDataString(project.Id)}").ToString(),
         };

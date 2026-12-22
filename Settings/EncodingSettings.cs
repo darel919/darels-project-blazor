@@ -53,8 +53,11 @@ public interface ISettingsStore
     Task<VersionedSettings> RollbackAsync(int version, int expectedVersion, string actor, CancellationToken ct);
 }
 
+public sealed record AuditFilter(string? Text = null, string? Outcome = null, DateOnly? From = null, DateOnly? To = null);
+
 public interface IAuditLog
 {
     Task WriteAsync(string actor, string action, string target, string outcome, string? detail, CancellationToken ct);
-    Task<IReadOnlyList<AuditEntry>> SearchAsync(string? text, int limit, int offset, CancellationToken ct);
+    Task<IReadOnlyList<AuditEntry>> SearchAsync(AuditFilter filter, int limit, int offset, CancellationToken ct);
+    Task<IReadOnlyList<string>> OutcomesAsync(CancellationToken ct);
 }

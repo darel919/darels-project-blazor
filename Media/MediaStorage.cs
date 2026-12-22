@@ -23,9 +23,10 @@ public sealed class MediaStorage : IMediaStorage
 
     public bool IsMounted() => probe.Check().Available;
 
-    public void EnsureAvailable()
+    public void EnsureAvailable() => RequireWritable(probe.Check());
+
+    private static void RequireWritable(StorageHealth health)
     {
-        var health = probe.Check();
         if (!health.Available || !health.Writable)
         {
             throw new StorageUnavailableException(health.Message);
@@ -34,8 +35,9 @@ public sealed class MediaStorage : IMediaStorage
 
     public void EnsureCapacity(long bytes)
     {
-        EnsureAvailable();
-        if (probe.Check().FreeBytes < bytes || MediaSpace.Of(files.WorkRoot).FreeBytes < bytes)
+        var health = probe.CheckNow();
+        RequireWritable(health);
+        if (health.FreeBytes < bytes || MediaSpace.Of(files.WorkRoot).FreeBytes < bytes)
         {
             throw new StorageUnavailableException("There is not enough free disk space for this upload.");
         }
@@ -99,7 +101,7 @@ public sealed class MediaStorage : IMediaStorage
 
     public Task<LocalCopy> KeepAsync(string localPath, string key, CancellationToken ct)
     {
-        EnsureAvailable();
+        RequireWritable(probe.CheckNow());
         return files.KeepAsync(localPath, key, ct);
     }
 
@@ -123,7 +125,7 @@ public sealed class MediaStorage : IMediaStorage
     {
         RequireId(projectId, nameof(projectId));
         ArgumentOutOfRangeException.ThrowIfLessThan(version, 1);
-        EnsureAvailable();
+        RequireWritable(probe.CheckNow());
         return files.PublishDirectoryAsync(stagingDirectory, AssetKey(projectId, version), ct);
     }
 

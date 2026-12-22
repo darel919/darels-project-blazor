@@ -213,7 +213,7 @@ The other worker is editing these areas now. The descriptions follow the PRD. Th
 | CD-05 | `DataProtection:KeysPath` (default `.data/keys`) and application name `dpOnDotnet` | `Auth/DataProtectionRegistration.cs` | Migrated. At runtime the log warned: "No XML encryptor configured. Key ... may be persisted to storage in unencrypted form." Open risk: keys are unencrypted in every environment (BG-16) | R | O, R |
 | CD-06 | `Auth:Authority`, `Auth:ClientId`, `Auth:ClientSecret`, `Auth:Scopes` (default `openid profile email`), `Auth:RoleClaim` (default `roles`), `Auth:SuperAdminRole`, `Auth:AuthorRole`, `Auth:SuperAdminSubjects`, `Auth:AuthorSubjects` (entries as `issuer\|subject`), `Auth:RequireHttpsMetadata` (default true), `Auth:SingleSignOut` (default false) | `Auth/Policies.cs`, `Auth/AuthOptionsExtensions.cs`, `appsettings.json` | Migrated | not verified | O |
 | CD-07 | `Analytics:MeasurementId` (empty by default) | `Hosting.cs` | Changed | not verified | O |
-| CD-08 | Tests: 54 of 54 pass. The `'''` that once stood in `tests/dpOnDotnet.Tests/ProbeParserTests.cs` is gone. Run on 2026-12-22 in a scratch copy with dotnet 11.0.101 | test project | Resolved | O, R (scratch copy) |
+| CD-08 | Tests: 97 of 97 pass in the SDK container. The `'''` that once stood in `tests/dpOnDotnet.Tests/ProbeParserTests.cs` is gone. Run on 2026-12-22 in a scratch copy with dotnet 11.0.101 | test project | Resolved | O, R (scratch copy) |
 | CD-09 | Main project builds in Release with 0 warnings and 0 errors on a scratch copy of the current working tree | `dpOnDotnet.csproj` | Migrated | R | R |
 | CD-10 | Health: `/health/live` and `/health/ready` (503 when the database or storage is not ready). `healthcheck` command for the Dockerfile `HEALTHCHECK` (default `http://127.0.0.1:8080/health/ready`) | `Health/HealthEndpoints.cs`, `HealthProbe.cs`, `Dockerfile` | Migrated | R (live and ready both return 200 locally) | O, R |
 | CD-11 | Dockerfile: multi-stage; SDK image `mcr.microsoft.com/dotnet/sdk:${DOTNET_VERSION}` (default 11.0); runtime `aspnet:11.0`; `ASPNETCORE_HTTP_PORTS=8080`; `Database__Path=/app/data/dp.db`; `DataProtection__KeysPath=/app/data/keys`; `Storage__Root=/app/storage`; runs as `app`; build fails unless `ffprobe` runs and FFmpeg has `libx264` and `libx265` | `Dockerfile` | Migrated | not verified: image not built in this review | O |
@@ -251,13 +251,13 @@ These items come from the old system (HLSConverter, Next.js, Elysia) and from th
 ## 11. Requirements in PRD section 3 and not yet covered by a migration row
 
 - Import tool: DF-05 and DF-06 are the code. The owner reports a throwaway-database run of the real exports (DF-04, DF-05).
-- Backup and restore (PRD 10.3): `docs/deployment.md` section 11. The app takes no backups. `Backup:Directory` only feeds the admin Status page. Restore has not been rehearsed.
+- Backup and restore (PRD 10.3): `docs/deployment.md` section 11. The app takes no backups. `Backup:Directory` only feeds the admin Status page. Restore was rehearsed once in a local container (`completion-report.md`).
 - SMB and TrueNAS topology (PRD 11, built over SMB instead of an NFS volume): see `docs/deployment.md` and `docs/setup.md`. Not verified here.
 - Dokploy and Docker deployment (PRD 13): see `docs/deployment.md`. The image was not built in this review.
 
 ## 12. Verification history
 
-The checks below ran in an earlier session on a scratch copy of the working tree at that time. The 2026-12-22 review re-read the code for the rows that changed. It also ran the test suite (54 of 54 pass) and a Release build (0 warnings, 0 errors) in a scratch copy, using dotnet 11.0.101 from `~/Documents/Development/SDK`. No Docker build or runtime check was run.
+The checks below ran in an earlier session on a scratch copy of the working tree at that time. The 2026-12-22 review re-read the code for the rows that changed. It also ran the test suite (54 of 54 pass at that time) and a Release build (0 warnings, 0 errors) in a scratch copy, using dotnet 11.0.101 from `~/Documents/Development/SDK`. No Docker build or runtime check was run.
 
 Method: a snapshot of the current working tree was copied to the session scratch directory (not into the repository). The copy excluded `.git`, `bin`, `obj` and `.data`. Nothing in the repository was changed by this step.
 

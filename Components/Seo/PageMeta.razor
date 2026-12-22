@@ -37,7 +37,7 @@
 
     [Parameter] public string? Path { get; set; }
 
-    [Parameter] public string? ImagePath { get; set; }
+    [Parameter] public string? ImageUrl { get; set; }
 
     [Parameter] public string Robots { get; set; } = "index,follow";
 
@@ -46,6 +46,4 @@
     [Parameter] public string? JsonLd { get; set; }
 
     private string? CanonicalUrl => Path is null ? null : Origin.Absolute(Path).ToString();
-
-    private string? ImageUrl => ImagePath is null ? null : Origin.Absolute(ImagePath).ToString();
 }

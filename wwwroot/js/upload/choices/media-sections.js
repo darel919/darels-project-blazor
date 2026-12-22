@@ -14,6 +14,7 @@ export function sourceSummary(source) {
     return el('section', { class: 'source-summary', 'aria-label': 'Source' }, [
         el('p', { text: `${String(video.codec).toUpperCase()} · ${video.displayWidth}×${video.displayHeight} · ${orientation(video.displayWidth, video.displayHeight)}` }),
         el('p', { text: `Duration ${formatDuration(source.durationSeconds)} · ${formatBytes(source.sizeBytes)}` }),
+        video.displayAspectRatio ? el('p', { text: `Aspect ratio ${video.displayAspectRatio}` }) : null,
         el('p', { text: `Dynamic range: ${dynamicRangeLabel(String(video.hdr ?? 'unknown'))}` }),
     ]);
 }
@@ -70,7 +71,7 @@ export function hdrFieldset(data) {
 
 function qualityLabel(size) {
     const suffix = size.default ? ' · default' : '';
-    return `${size.presetName} · ${size.width}×${size.height} · ${size.preset.videoBitrateKbps} kbps video${suffix}`;
+    return `${size.presetName} · ${size.width}×${size.height} · ${size.preset.maxRateKbps} kbps video cap${suffix}`;
 }
 
 function estimateText(data, selectedNames) {

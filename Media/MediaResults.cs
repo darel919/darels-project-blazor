@@ -5,6 +5,7 @@ namespace dpOnDotnet.Media;
 internal static class MediaResults
 {
     private const string PublicSegmentCache = "public, max-age=86400";
+    private const string PublicUnversionedSegmentCache = "public, no-cache";
     private const string PublicPlaylistCache = "public, max-age=60";
     private const string PublicThumbnailCache = "public, no-cache";
     private const string PrivateCache = "private, no-store";
@@ -12,8 +13,8 @@ internal static class MediaResults
     private const string PlaceholderPath = "/placeholder.svg";
 
     public static IResult File(HttpContext http, IMediaStorage storage, MediaFile file, string contentType, MediaAccess access,
-        bool playlist) =>
-        Send(http, storage, file, contentType, CacheControl(access, playlist));
+        bool playlist, bool versioned) =>
+        Send(http, storage, file, contentType, CacheControl(access, playlist, versioned));
 
     public static IResult Thumbnail(HttpContext http, IMediaStorage storage, MediaFile file, string contentType, MediaAccess access) =>
         Send(http, storage, file, contentType, access == MediaAccess.AuthorOnly ? PrivateCache : PublicThumbnailCache);
@@ -35,10 +36,11 @@ internal static class MediaResults
         return Results.Redirect(PlaceholderPath);
     }
 
-    private static string CacheControl(MediaAccess access, bool playlist) => access switch
+    private static string CacheControl(MediaAccess access, bool playlist, bool versioned) => access switch
     {
         MediaAccess.AuthorOnly => PrivateCache,
         _ when playlist => PublicPlaylistCache,
-        _ => PublicSegmentCache,
+        _ when versioned => PublicSegmentCache,
+        _ => PublicUnversionedSegmentCache,
     };
 }

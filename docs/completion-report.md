@@ -5,7 +5,7 @@ Status date: 2026-12-22. Status: implemented and verified locally; production en
 ## Repository
 
 - Remote: `https://github.com/darel919/darels-project-blazor` (`origin`).
-- Branch `master`, last commit `85d2c7a`, which is the old application. The whole rewrite is uncommitted and unpushed.
+- `master` still holds the old application (`85d2c7a`). The rewrite is on `feature/rebuild-library-admin` (`2a08b15`, `48627b1`). Later fixes are uncommitted.
 
 ## What changed
 
@@ -48,7 +48,7 @@ docker build -t darels-project .
 
 | Check | Result |
 | --- | --- |
-| `dotnet test` in the .NET 11 SDK container | 82 of 82 pass, including real FFmpeg encodes. Without FFmpeg the encode tests skip |
+| `dotnet test` in the .NET 11 SDK container | 97 of 97 pass, including real FFmpeg encodes. Without FFmpeg the encode tests skip |
 | Image build, including ffprobe, x264, x265, zscale and tonemap checks | Pass |
 | Container: sign-in (test OIDC provider), upload, encode, publish, anonymous watch, playlist, segment, thumbnail, sitemap | Pass |
 | Container restart, then database volume deleted and restored from the documented offline backup | Watch, playlist and thumbnail load |
@@ -73,6 +73,7 @@ docker build -t darels-project .
 - Media segment requests check mount and visibility on every request. The cost has not been measured.
 - Data-protection keys are encrypted only when a certificate is configured.
 
+- Open rows in `migration-matrix.md` still need a decision: the PWA manifest, profile page and home greeting (PR-25 to PR-27), the robots policy (LU-06, BG-19), folder watching (MG-17, ED-12), the JSON-LD fallback for empty descriptions (BG-11), search wording (BG-12), thumbnail cache lifetime (BG-14), a live Rauthy sign-out check (BG-17), the relative database path (BG-18) and playback-start reporting (BG-21).
 - H.264, HEVC and SVT-AV1 use constant quality with a bitrate cap. The libaom and rav1e fallbacks use a target bitrate.
 
 ## Cutover and rollback

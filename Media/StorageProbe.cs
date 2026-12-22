@@ -31,6 +31,14 @@ internal sealed class StorageProbe(IMediaFiles files, StorageOptions options, Ti
         }
     }
 
+    public StorageHealth CheckNow()
+    {
+        lock (probing)
+        {
+            return Refresh();
+        }
+    }
+
     private bool IsFresh(Snapshot snapshot) => clock.GetElapsedTime(snapshot.TakenAt) < CacheLifetime;
 
     private StorageHealth Refresh()

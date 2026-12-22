@@ -1,4 +1,5 @@
 @page "/admin/audit"
+@using System.Globalization
 @inherits AdminPageBase
 @layout AdminLayout
 <PageTitle>Audit - Admin</PageTitle>
@@ -10,11 +11,24 @@
 <form method="get" class="filter-search audit-search" role="search">
     <label class="visually-hidden" for="audit-search">Search entries</label>
     <input id="audit-search" name="q" type="search" maxlength="@MaxSearchLength" value="@Q" autocomplete="off" placeholder="Search actor, action or target" />
+    <label>
+        Outcome
+        <select name="outcome">
+            <option value="">Any</option>
+            @foreach (var outcome in _outcomes)
+            {
+                <option value="@outcome" selected="@(outcome == Outcome)">@outcome</option>
+            }
+        </select>
+    </label>
+    <label>From <input name="from" type="date" value="@From" /></label>
+    <label>To <input name="to" type="date" value="@To" /></label>
+    <button type="submit">Filter</button>
 </form>
 
 @if (_visible.Count == 0)
 {
-    <p class="empty-state">No entries on this page.</p>
+    <p class="empty-state">No matching entries.</p>
 }
 else
 {
@@ -68,6 +82,15 @@ else
     [SupplyParameterFromQuery(Name = "q")]
     public string? Q { get; set; }
 
+    [SupplyParameterFromQuery(Name = "outcome")]
+    public string? Outcome { get; set; }
+
+    [SupplyParameterFromQuery(Name = "from")]
+    public string? From { get; set; }
+
+    [SupplyParameterFromQuery(Name = "to")]
+    public string? To { get; set; }
+
     [SupplyParameterFromQuery(Name = "page")]
     public int? PageNumber { get; set; }
 
@@ -81,6 +104,7 @@ else
 
     private IReadOnlyList<AuditEntry> _visible = [];
     private AuditNames? _names;
+    private IReadOnlyList<string> _outcomes = [];
     private string _viewer = string.Empty;
     private bool _hasNext;
     private int _page = 1;
@@ -89,7 +113,8 @@ else
     {
         _viewer = await AdminIdentity.RequireSuperAdminAsync(Auth, Authorization);
         _page = Math.Clamp(PageNumber ?? 1, 1, MaxPage);
-        var entries = await AuditLog.SearchAsync(SearchText(), PageSize + 1, (_page - 1) * PageSize, Ct);
+        _outcomes = await AuditLog.OutcomesAsync(Ct);
+        var entries = await AuditLog.SearchAsync(Filter(), PageSize + 1, (_page - 1) * PageSize, Ct);
         _hasNext = entries.Count > PageSize;
         _visible = entries.Take(PageSize).ToList();
         _names = await AuditNames.LoadAsync(_visible, Projects, Categories, Jobs, Ct);
@@ -101,10 +126,17 @@ else
         return string.IsNullOrEmpty(trimmed) ? null : trimmed[..Math.Min(trimmed.Length, MaxSearchLength)];
     }
 
+    private AuditFilter Filter() => new(SearchText(), Outcome, ParseDay(From), ParseDay(To));
+
+    private static DateOnly? ParseDay(string? value) =>
+        DateOnly.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day) ? day : null;
+
     private string PageUrl(int page)
     {
-        var text = SearchText();
-        var query = text is null ? string.Empty : $"&q={Uri.EscapeDataString(text)}";
+        (string Name, string? Value)[] filters = [("q", SearchText()), ("outcome", Outcome), ("from", From), ("to", To)];
+        var query = string.Concat(filters
+            .Where(filter => !string.IsNullOrEmpty(filter.Value))
+            .Select(filter => $"&{filter.Name}={Uri.EscapeDataString(filter.Value!)}"));
         return $"/admin/audit?page={page}{query}";
     }
 }

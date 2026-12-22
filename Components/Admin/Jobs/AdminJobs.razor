@@ -1,4 +1,5 @@
 @page "/admin/jobs"
+@using dpOnDotnet.Components.Admin.Status
 @inherits AdminPageBase
 @layout AdminLayout
 <PageTitle>Jobs - Admin</PageTitle>
@@ -12,6 +13,21 @@
     <StatusNotice Kind="@_noticeKind">
         <p>@notice</p>
     </StatusNotice>
+}
+
+@if (_queue is { } queue)
+{
+    <p class="help queue-summary">
+        @queue.Queued queued · @queue.Running running
+        @if (queue.OldestQueuedAt is { } since)
+        {
+            <text> · oldest waiting @WaitedFor(since)</text>
+        }
+        @if (queue.ScanLimitReached)
+        {
+            <text> · counts cover the newest @StatusReader.QueueScanLimit jobs</text>
+        }
+    </p>
 }
 
 <EditForm method="post" FormName="job-action" Model="Command" OnValidSubmit="ApplyActionAsync">
@@ -35,8 +51,10 @@
     [Inject] private IJobService JobService { get; set; } = default!;
     [Inject] private AuthenticationStateProvider Auth { get; set; } = default!;
     [Inject] private IAuthorizationService Authorization { get; set; } = default!;
+    [Inject] private TimeProvider Clock { get; set; } = default!;
 
     private IReadOnlyList<ProcessingJob> _jobs = [];
+    private QueueReport? _queue;
     private string? _notice;
     private string _noticeKind = "info";
 
@@ -155,5 +173,12 @@
     private async Task LoadJobsAsync()
     {
         _jobs = await JobStore.ListAsync(JobListLimit, Ct);
+        _queue = await StatusReader.ReadQueueAsync(JobStore, Ct);
+    }
+
+    private string WaitedFor(DateTimeOffset since)
+    {
+        var waited = Clock.GetUtcNow() - since;
+        return waited.TotalHours >= 1 ? $"{(int)waited.TotalHours} h {waited.Minutes} min" : $"{Math.Max(0, (int)waited.TotalMinutes)} min";
     }
 }

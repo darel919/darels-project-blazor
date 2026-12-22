@@ -49,7 +49,11 @@ public static class ProbeParser
             displayWidth, displayHeight, frameNum, frameDen, variable, pixelFormat, ParseBitDepth(stream, pixelFormat),
             transfer, primaries, stream.Text("color_space"), stream.Text("color_range"),
             fieldOrder is not (null or "progressive" or "unknown"), ClassifyHdr(stream, transfer, primaries),
-            HdrMetadataParser.Parse(stream));
+            HdrMetadataParser.Parse(stream))
+        {
+            TimeBase = stream.Text("time_base"),
+            DisplayAspectRatio = stream.Text("display_aspect_ratio"),
+        };
     }
 
     private static int ParseRotation(JsonNode stream)

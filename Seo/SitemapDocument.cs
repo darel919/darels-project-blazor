@@ -64,18 +64,18 @@ internal static class SitemapDocument
         writer.WriteStartElement("url");
         writer.WriteElementString("loc", watchUrl);
         writer.WriteElementString("lastmod", FormatDate(project.UpdatedAt));
-        if (HasVideoFacts(project) && storage.ResolveThumbnail(project.Id) is not null)
+        if (HasVideoFacts(project) && VideoThumbnail.UrlFor(project, storage, origin) is { } thumbnail)
         {
-            WriteVideo(writer, origin, project, watchUrl);
+            WriteVideo(writer, origin, project, watchUrl, thumbnail);
         }
 
         writer.WriteEndElement();
     }
 
-    private static void WriteVideo(XmlWriter writer, PublicOrigin origin, Project project, string watchUrl)
+    private static void WriteVideo(XmlWriter writer, PublicOrigin origin, Project project, string watchUrl, string thumbnail)
     {
         writer.WriteStartElement("video", "video", VideoNamespace);
-        writer.WriteElementString("video", "thumbnail_loc", VideoNamespace, origin.Absolute($"/thumb?id={Uri.EscapeDataString(project.Id)}"));
+        writer.WriteElementString("video", "thumbnail_loc", VideoNamespace, thumbnail);
         writer.WriteElementString("video", "title", VideoNamespace, Truncate(project.Title.Trim(), MaxVideoTitleLength));
         writer.WriteElementString("video", "description", VideoNamespace, Truncate(DescriptionText.Plain(project.Description).Trim(), MaxVideoDescriptionLength));
         writer.WriteElementString("video", "player_loc", VideoNamespace, watchUrl);

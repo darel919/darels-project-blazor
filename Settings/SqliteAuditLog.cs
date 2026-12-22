@@ -18,18 +18,17 @@ public sealed class SqliteAuditLog(Database database, TimeProvider clock) : IAud
         await InsertAsync(connection, clock.GetUtcNow(), new AuditEvent(actor, action, target, outcome, detail), ct);
     }
 
-    public async Task<IReadOnlyList<AuditEntry>> SearchAsync(string? text, int limit, int offset, CancellationToken ct)
+    public async Task<IReadOnlyList<AuditEntry>> SearchAsync(AuditFilter filter, int limit, int offset, CancellationToken ct)
     {
-        var term = text?.Trim().ToLowerInvariant();
-        var where = string.IsNullOrEmpty(term) ? string.Empty : $"WHERE search_text LIKE @search {SqliteLike.EscapeClause}";
+        var (where, parameters) = Conditions(filter);
         await using var connection = await database.OpenTunedAsync(ct);
         await using var command = connection.Command($"""
             SELECT id, at, actor, action, target, outcome, detail FROM audit_log {where}
             ORDER BY id DESC LIMIT @limit OFFSET @offset
             """);
-        if (!string.IsNullOrEmpty(term))
+        foreach (var (name, value) in parameters)
         {
-            command.Parameters.Bind("@search", SqliteLike.Contains(term));
+            command.Parameters.Bind(name, value);
         }
 
         command.Parameters.Bind("@limit", Math.Clamp(limit, 1, MaxLimit));
@@ -50,6 +49,55 @@ public sealed class SqliteAuditLog(Database database, TimeProvider clock) : IAud
 
         return entries;
     }
+
+    public async Task<IReadOnlyList<string>> OutcomesAsync(CancellationToken ct)
+    {
+        await using var connection = await database.OpenTunedAsync(ct);
+        await using var command = connection.Command("SELECT DISTINCT outcome FROM audit_log ORDER BY outcome");
+        await using var reader = await command.ExecuteReaderAsync(ct);
+        var outcomes = new List<string>();
+        while (await reader.ReadAsync(ct))
+        {
+            outcomes.Add(reader.GetString(0));
+        }
+
+        return outcomes;
+    }
+
+    private static (string Where, List<(string Name, string Value)> Parameters) Conditions(AuditFilter filter)
+    {
+        var clauses = new List<string>();
+        var parameters = new List<(string, string)>();
+        void Add(string clause, string name, string value)
+        {
+            clauses.Add(clause);
+            parameters.Add((name, value));
+        }
+
+        if (filter.Text?.Trim().ToLowerInvariant() is { Length: > 0 } term)
+        {
+            Add($"search_text LIKE @search {SqliteLike.EscapeClause}", "@search", SqliteLike.Contains(term));
+        }
+
+        if (!string.IsNullOrEmpty(filter.Outcome))
+        {
+            Add("outcome = @outcome", "@outcome", filter.Outcome);
+        }
+
+        if (filter.From is { } from)
+        {
+            Add("at >= @from", "@from", SqliteTime.Format(StartOf(from)));
+        }
+
+        if (filter.To is { } to && to < DateOnly.MaxValue)
+        {
+            Add("at < @until", "@until", SqliteTime.Format(StartOf(to.AddDays(1))));
+        }
+
+        return (clauses.Count == 0 ? string.Empty : "WHERE " + string.Join(" AND ", clauses), parameters);
+    }
+
+    private static DateTimeOffset StartOf(DateOnly day) => new(day.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
 
     internal static async Task InsertAsync(SqliteConnection connection, DateTimeOffset at, AuditEvent entry, CancellationToken ct)
     {

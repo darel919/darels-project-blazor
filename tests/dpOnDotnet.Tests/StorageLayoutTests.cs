@@ -19,4 +19,27 @@ public sealed class StorageLayoutTests
         Assert.False(storage.IsMounted());
         Assert.NotNull(layout);
     }
+
+    [Fact]
+    public async Task Write_right_after_the_sentinel_disappears_is_refused()
+    {
+        var root = Directory.CreateTempSubdirectory("dp-sentinel-").FullName;
+        try
+        {
+            var sentinel = Path.Combine(root, "dp-media-root");
+            File.WriteAllText(sentinel, string.Empty);
+            var options = Options.Create(new StorageOptions { Root = root, SentinelFile = "dp-media-root", MinimumFreeBytes = 0 });
+            var storage = new MediaStorage(options, new LocalMediaFiles(root), TimeProvider.System);
+            Directory.CreateDirectory(Path.Combine(root, options.Value.UploadsDirectory));
+            Assert.True(storage.Check().Writable);
+            File.Delete(sentinel);
+
+            await Assert.ThrowsAsync<StorageUnavailableException>(() =>
+                storage.KeepAsync(Path.Combine(root, "missing"), "dpThumbnails/a.jpg", TestContext.Current.CancellationToken));
+        }
+        finally
+        {
+            Directory.Delete(root, true);
+        }
+    }
 }

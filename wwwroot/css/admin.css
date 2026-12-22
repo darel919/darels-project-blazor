@@ -78,9 +78,24 @@
 }
 
 .audit-search {
-    display: block;
-    max-width: 360px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 8px 12px;
+    max-width: none;
     margin-bottom: 12px;
+}
+
+.audit-search > input[type="search"] {
+    flex: 1 1 260px;
+    max-width: 360px;
+}
+
+.audit-search label:not(.visually-hidden) {
+    display: grid;
+    gap: 2px;
+    margin: 0;
+    font-size: 0.75rem;
 }
 
 .jobs .sub {
