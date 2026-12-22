@@ -75,7 +75,7 @@ The `Auth` section also takes `Scopes` (default `openid profile email`), `RoleCl
 
 ## Commands
 
-- `dotnet dpOnDotnet.dll healthcheck [url]` checks `http://127.0.0.1:8080/health/ready` by default. The Dockerfile uses it for the container health check.
+- `dotnet dpOnDotnet.dll healthcheck [url]` checks `http://127.0.0.1:8080/health/live` by default. The Dockerfile uses it for the container health check.
 - `dotnet dpOnDotnet.dll import --projects <json> --categories <json> [--media-root <dir>] [--dry-run] [--report <file>] [--update-unedited]` imports a PocketBase export. The import runs in one transaction. A dry run rolls back, and a single rejected record rolls back the whole import. A re-run skips existing rows. `--update-unedited` replaces only rows that are still at version 1 and still have origin `pocketbase`.
 
 ## Health endpoints
