@@ -1,0 +1,68 @@
+:root {
+    color-scheme: light dark;
+    --font-base: "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    --font-display: "Segoe UI Variable Display", "Segoe UI", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    --bg-canvas: light-dark(#fafafa, #1f1f1f);
+    --bg-surface: light-dark(#ffffff, #292929);
+    --bg-subtle: light-dark(#f5f5f5, #141414);
+    --bg-hover: light-dark(#f5f5f5, #3d3d3d);
+    --bg-selected: light-dark(#ebebeb, #383838);
+    --bg-acrylic: light-dark(rgb(255 255 255 / 78%), rgb(41 41 41 / 78%));
+    --fg-1: light-dark(#242424, #ffffff);
+    --fg-2: light-dark(#424242, #d6d6d6);
+    --fg-3: light-dark(#616161, #adadad);
+    --stroke-1: light-dark(#d1d1d1, #666666);
+    --stroke-2: light-dark(#e0e0e0, #474747);
+    --stroke-accessible: light-dark(#616161, #adadad);
+    --brand: light-dark(#0f6cbd, #115ea3);
+    --brand-hover: light-dark(#115ea3, #0f6cbd);
+    --brand-pressed: light-dark(#0c3b5e, #0c3b5e);
+    --brand-fg: light-dark(#0f6cbd, #479ef5);
+    --brand-tint: light-dark(#ebf3fc, #082338);
+    --on-brand: #ffffff;
+    --danger: light-dark(#b10e1c, #f1707b);
+    --danger-fill: #c50f1f;
+    --danger-tint: light-dark(#fdf3f4, #3b0509);
+    --success: light-dark(#0e700e, #54b054);
+    --success-tint: light-dark(#f1faf1, #052505);
+    --warning: light-dark(#8a3707, #faa06b);
+    --warning-tint: light-dark(#fff9f5, #4a1e04);
+    --focus: light-dark(#000000, #ffffff);
+    --radius-control: 4px;
+    --radius-card: 8px;
+    --shadow-card: 0 0 2px rgb(0 0 0 / 12%), 0 1px 2px rgb(0 0 0 / 14%);
+    --shadow-raised: 0 0 2px rgb(0 0 0 / 12%), 0 4px 8px rgb(0 0 0 / 14%);
+    --shadow-flyout: 0 0 2px rgb(0 0 0 / 12%), 0 8px 16px rgb(0 0 0 / 20%);
+    --control-height: 32px;
+    --gutter: 24px;
+    --fast: 100ms;
+    --normal: 200ms;
+    --ease: cubic-bezier(0.33, 0, 0.67, 1);
+}
+
+:root[data-theme="light"] {
+    color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+    color-scheme: dark;
+}
+
+@media (pointer: coarse) {
+    :root {
+        --control-height: 44px;
+    }
+}
+
+@media (max-width: 640px) {
+    :root {
+        --gutter: 16px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :root {
+        --fast: 0ms;
+        --normal: 0ms;
+    }
+}

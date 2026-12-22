@@ -1,0 +1,43 @@
+<article class="sample">
+    <h4>@Preview.Label</h4>
+    @if (Preview.Options is { } options)
+    {
+        @if (options.Sizes.Count == 0)
+        {
+            <p>No preset fits this source without upscaling.</p>
+        }
+        else
+        {
+            <ul>
+                @foreach (var size in options.Sizes)
+                {
+                    <li>@size.PresetName: @size.Width x @size.Height@(size.Default ? " (default)" : "")</li>
+                }
+            </ul>
+        }
+        <p>@(options.HdrAvailable ? "HDR output: available." : $"HDR output: unavailable. {options.HdrUnavailableReason}")</p>
+        <p>Video: @string.Join(", ", options.VideoCodecs)</p>
+        <p>Audio: @(options.AudioModes.Count == 0 ? "none offered" : string.Join(", ", options.AudioModes))</p>
+        @foreach (var (codec, reason) in options.UnavailableVideoCodecs)
+        {
+            <p class="help">@codec unavailable: @reason</p>
+        }
+        @foreach (var (mode, reason) in options.UnavailableAudioModes)
+        {
+            <p class="help">@mode unavailable: @reason</p>
+        }
+        <p>Estimated output: @AdminFormat.Bytes(options.EstimatedOutputBytes)</p>
+        @foreach (var warning in options.Warnings)
+        {
+            <p class="warning">@warning</p>
+        }
+    }
+    else
+    {
+        <p>@Preview.Unavailable</p>
+    }
+</article>
+
+@code {
+    [Parameter] public SamplePreview Preview { get; set; } = default!;
+}

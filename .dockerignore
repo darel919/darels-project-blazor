@@ -1,0 +1,17 @@
+**/bin
+**/obj
+**/.git
+**/.DS_Store
+**/*.user
+.data
+tests
+docs
+*.db
+*.db-*
+.env
+.env.*
+*.json.bak
+**/appsettings.Development.json
+imports
+*_records.json
+**/TestResults

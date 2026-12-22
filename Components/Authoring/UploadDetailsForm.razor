@@ -1,0 +1,51 @@
+@using System.Globalization
+@using dpOnDotnet.Projects
+
+<form id="upload-form" class="card manage-form" aria-labelledby="details-heading">
+    <h2 id="details-heading">Details</h2>
+    <div class="field">
+        <label for="title">Title</label>
+        <input id="title" type="text" maxlength="200" required value="@Project?.Title" />
+    </div>
+    <div class="field">
+        <label for="description">Description <span class="muted">(optional)</span></label>
+        <textarea id="description" rows="4" maxlength="5000">@Project?.Description</textarea>
+    </div>
+    <div class="field-row">
+        <div class="field">
+            <label for="category">Category</label>
+            <select id="category" required>
+                <option value="">Choose a category</option>
+                @foreach (var category in Categories)
+                {
+                    <option value="@category.Id" selected="@(Project?.CategoryIds.Contains(category.Id) ?? false)">@Label(category)</option>
+                }
+            </select>
+            <a class="hint" href="/manage/categories" target="_blank">Manage categories</a>
+        </div>
+        <div class="field">
+            <label for="recorded-on">Record date</label>
+            <input id="recorded-on" type="date" required value="@RecordedOn" />
+        </div>
+    </div>
+    <div class="field">
+        <label for="creator">Creator <span class="muted">(optional)</span></label>
+        <input id="creator" type="text" maxlength="200" value="@Project?.Creator" />
+    </div>
+    <div class="field">
+        <label for="poster-file">Thumbnail <span class="muted">(optional)</span></label>
+        <input id="poster-file" type="file" accept="image/jpeg,image/png,image/webp" />
+        <p id="poster-status" class="hint" role="status"></p>
+    </div>
+</form>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<Category> Categories { get; set; } = [];
+
+    [Parameter] public Project? Project { get; set; }
+
+    private string? RecordedOn => Project?.CreatedAt.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+    private static string Label(Category category) =>
+        category.IsHidden ? $"{category.Title} (hidden)" : category.Title;
+}

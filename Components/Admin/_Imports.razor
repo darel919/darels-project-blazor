@@ -1,0 +1,17 @@
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.Extensions.Configuration
+@using dpOnDotnet.Auth
+@using dpOnDotnet.Components.Admin
+@using dpOnDotnet.Components.Admin.Audit
+@using dpOnDotnet.Projects
+@using dpOnDotnet.Components.Admin.Capabilities
+@using dpOnDotnet.Components.Admin.EncodingConfig
+@using dpOnDotnet.Components.Admin.Jobs
+@using dpOnDotnet.Components.Admin.Shared
+@using dpOnDotnet.Components.Admin.Status
+@using dpOnDotnet.Data
+@using dpOnDotnet.Media
+@using dpOnDotnet.Processing
+@using dpOnDotnet.Settings
+@attribute [Authorize(Policy = Policies.SuperAdmin)]

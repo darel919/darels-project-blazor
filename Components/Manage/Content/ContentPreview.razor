@@ -1,0 +1,26 @@
+@using dpOnDotnet.Components.Watch
+
+@if (Source is null)
+{
+    <p class="muted">No playable video yet. Upload and process a source first.</p>
+}
+else
+{
+    <div class="player @(Height > Width ? "is-portrait" : "is-landscape")">
+        <VideoPlayer Source="@Source" Title="Video preview" PosterUrl="@PosterUrl" />
+    </div>
+}
+
+@code {
+    [Parameter]
+    public string? Source { get; set; }
+
+    [Parameter]
+    public string? PosterUrl { get; set; }
+
+    [Parameter]
+    public int? Width { get; set; }
+
+    [Parameter]
+    public int? Height { get; set; }
+}

@@ -1,0 +1,21 @@
+<a class="project-card" href="@WatchHref">
+    <ProjectThumb Project="Project" />
+    <div class="project-meta">
+        <h2 class="project-title">@Project.Title</h2>
+        @if (!string.IsNullOrWhiteSpace(Project.Creator))
+        {
+            <p class="project-creator">@Project.Creator</p>
+        }
+        <p class="project-stats">
+            <time datetime="@Project.CreatedAt.ToString("O", CultureInfo.InvariantCulture)">@RelativeTime.Format(Project.CreatedAt, DateTimeOffset.UtcNow)</time>
+            <span aria-hidden="true">·</span>
+            <span>@ViewCount.Label(Project.TotalViews)</span>
+        </p>
+    </div>
+</a>
+
+@code {
+    [Parameter, EditorRequired] public Project Project { get; set; } = default!;
+
+    private string WatchHref => $"/watch?v={Uri.EscapeDataString(Project.Id)}";
+}

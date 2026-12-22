@@ -1,0 +1,12 @@
+<HeadContent>
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="stylesheet" href="/css/manage.css" />
+    <link rel="stylesheet" href="css/content.css" />
+    <script src="/js/manage.js" defer></script>
+    @ChildContent
+</HeadContent>
+
+@code {
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+}

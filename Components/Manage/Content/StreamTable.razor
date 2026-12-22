@@ -1,0 +1,39 @@
+@using dpOnDotnet.Processing.Jobs
+
+<section class="panel" aria-labelledby="streams-heading">
+    <h2 id="streams-heading">Delivered streams</h2>
+    <div class="table-wrap" tabindex="0">
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col">Size</th>
+                    <th scope="col">Codecs</th>
+                    <th scope="col">Range</th>
+                    <th scope="col">Frames/s</th>
+                    <th scope="col">Average</th>
+                    <th scope="col">Peak</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var stream in Streams)
+                {
+                    <tr>
+                        <td>@stream.Resolution</td>
+                        <td>@stream.Codecs</td>
+                        <td>@stream.Range</td>
+                        <td>@stream.FrameRate</td>
+                        <td>@Mbps(stream.AverageMbps)</td>
+                        <td>@Mbps(stream.PeakMbps)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+@code {
+    [Parameter, EditorRequired]
+    public IReadOnlyList<DeliveredStream> Streams { get; set; } = [];
+
+    private static string Mbps(double value) => $"{value.ToString("0.0", CultureInfo.InvariantCulture)} Mbps";
+}

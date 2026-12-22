@@ -1,0 +1,257 @@
+.admin-main {
+    min-width: 0;
+    max-width: 1100px;
+}
+
+.table-wrap {
+    overflow-x: auto;
+    margin-bottom: 16px;
+    border: 1px solid var(--stroke-2);
+    border-radius: var(--radius-card);
+    background: var(--bg-surface);
+}
+
+.table-wrap caption {
+    position: absolute;
+    overflow: hidden;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    white-space: nowrap;
+}
+
+.table-wrap th {
+    font-size: 0.75rem;
+}
+
+.table-wrap tbody th {
+    color: var(--fg-1);
+    font-size: 0.875rem;
+}
+
+.table-wrap td,
+.table-wrap tbody th {
+    vertical-align: middle;
+}
+
+.table-wrap tbody tr:last-child > * {
+    border-bottom: 0;
+}
+
+.card .table-wrap {
+    box-shadow: none;
+}
+
+.field-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 0 24px;
+}
+
+.field-grid input[type="number"] {
+    width: 100%;
+    max-width: none;
+}
+
+.save-bar {
+    position: sticky;
+    bottom: 0;
+    z-index: 3;
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 16px;
+    padding: 12px 0;
+    border-top: 1px solid var(--stroke-2);
+    background: var(--bg-canvas);
+}
+
+.status-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 16px;
+    margin-bottom: 16px;
+}
+
+.status-grid > .card {
+    min-width: 0;
+    margin: 0;
+}
+
+.audit-search {
+    display: block;
+    max-width: 360px;
+    margin-bottom: 12px;
+}
+
+.jobs .sub {
+    display: block;
+    color: var(--fg-3);
+    font-size: 0.75rem;
+}
+
+.jobs .job-actions {
+    min-width: 130px;
+    white-space: nowrap;
+}
+
+.jobs .job-actions p {
+    max-width: 24ch;
+    white-space: normal;
+}
+
+.jobs .job-name {
+    max-width: 28ch;
+    overflow-wrap: anywhere;
+}
+
+.jobs .job-status {
+    min-width: 180px;
+    max-width: 32ch;
+}
+
+.jobs progress {
+    display: block;
+    margin-top: 6px;
+}
+
+input[type="number"] {
+    max-width: 9em;
+}
+
+.table-wrap input[type="number"] {
+    min-width: 6.5em;
+}
+
+.field {
+    margin-bottom: 12px;
+}
+
+.check-group {
+    display: grid;
+    gap: 6px;
+}
+
+.facts ul {
+    margin: 4px 0 0;
+    padding-left: 1.2em;
+}
+
+.capability-list {
+    display: grid;
+    margin: 12px 0;
+    padding: 0;
+    list-style: none;
+}
+
+.capability {
+    display: grid;
+    grid-template-columns: minmax(10em, max-content) max-content 1fr;
+    gap: 8px;
+    align-items: baseline;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--stroke-2);
+}
+
+.actions,
+.confirm-row,
+.search-row,
+.pager {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin-top: 12px;
+}
+
+details.confirm {
+    margin-top: 6px;
+}
+
+details.confirm summary {
+    cursor: pointer;
+}
+
+details.confirm p {
+    margin: 6px 0;
+}
+
+.samples {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 12px;
+}
+
+.sample {
+    padding: 12px;
+    border: 1px solid var(--stroke-2);
+    border-radius: var(--radius-card);
+}
+
+.sample p {
+    margin: 6px 0;
+}
+
+.warning {
+    display: block;
+    color: var(--admin-warning);
+}
+
+.error {
+    display: block;
+    color: var(--admin-danger);
+}
+
+.file,
+.id {
+    display: block;
+    overflow-wrap: anywhere;
+}
+
+.id {
+    font-size: 0.8em;
+}
+
+.detail {
+    max-width: 40ch;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 719px) {
+    :is(.jobs, .audit),
+    :is(.jobs, .audit) tbody,
+    :is(.jobs, .audit) tr,
+    :is(.jobs, .audit) th,
+    :is(.jobs, .audit) td {
+        display: block;
+    }
+
+    :is(.jobs, .audit) thead {
+        display: none;
+    }
+
+    :is(.jobs, .audit) tr {
+        padding: 8px 0;
+        border-bottom: 1px solid var(--stroke-2);
+    }
+
+    :is(.jobs, .audit) tbody tr > * {
+        max-width: none;
+        padding: 4px 12px;
+        border: 0;
+    }
+
+    .status-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 640px) {
+    .capability,
+    .facts {
+        grid-template-columns: 1fr;
+    }
+}
+
+.admin .page-header {
+    display: block;
+}

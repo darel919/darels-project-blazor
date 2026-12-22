@@ -1,0 +1,203 @@
+.manage-page:has(.editor) {
+    max-width: 1200px;
+}
+
+.editor-bar {
+    position: sticky;
+    top: 48px;
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 16px;
+    padding: 8px 0;
+    background: var(--bg-canvas);
+    border-bottom: 1px solid var(--stroke-2);
+}
+
+.editor-title {
+    flex: 1;
+    min-width: 0;
+}
+
+.editor-title h1 {
+    margin: 0;
+    overflow: hidden;
+    font-size: 1.25rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.editor {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 380px;
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas:
+        "main preview"
+        "main thumbnail"
+        "main .";
+    align-items: start;
+    gap: 16px;
+}
+
+.editor > .panel {
+    min-width: 0;
+    margin: 0;
+}
+
+.editor-main {
+    grid-area: main;
+    min-width: 0;
+}
+
+.editor-preview {
+    grid-area: preview;
+}
+
+.editor-thumbnail {
+    grid-area: thumbnail;
+}
+
+.editor-preview .player {
+    width: 100%;
+}
+
+.editor-preview .facts {
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 4px 16px;
+    font-size: 0.75rem;
+}
+
+.editor-preview .facts dd {
+    margin: 0;
+}
+
+.editor-thumbnail .thumbnail-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+}
+
+.editor-thumbnail .thumbnail {
+    width: 100%;
+    max-width: none;
+    aspect-ratio: 16 / 9;
+}
+
+.field-pair {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 14px;
+}
+
+.chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.chip {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: var(--control-height);
+    padding: 0 12px;
+    border: 1px solid var(--stroke-1);
+    border-radius: 999px;
+    font-weight: 400;
+    cursor: pointer;
+}
+
+.chip:hover {
+    background: var(--bg-hover);
+}
+
+.chip input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.chip:has(:checked) {
+    border-color: var(--brand-fg);
+    background: var(--brand-tint);
+    color: var(--brand-fg);
+    font-weight: 600;
+}
+
+.chip:has(:checked)::before {
+    content: "";
+    width: 14px;
+    height: 14px;
+    background: currentColor;
+    mask: url("/icons/fluent/checkmark_circle.svg") center / contain no-repeat;
+}
+
+.chip:has(:focus-visible) {
+    outline: 2px solid var(--focus);
+    outline-offset: 1px;
+}
+
+.switch-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: var(--control-height);
+}
+
+input[type="checkbox"].switch {
+    appearance: none;
+    position: relative;
+    flex: none;
+    width: 40px;
+    height: 20px;
+    margin: 0;
+    border: 1px solid var(--stroke-accessible);
+    border-radius: 999px;
+    cursor: pointer;
+}
+
+input[type="checkbox"].switch::before {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--stroke-accessible);
+    transition: translate var(--fast) var(--ease);
+}
+
+input[type="checkbox"].switch:checked {
+    border-color: var(--brand);
+    background: var(--brand);
+}
+
+input[type="checkbox"].switch:checked::before {
+    background: var(--on-brand);
+    translate: 20px;
+}
+
+@media (forced-colors: active) {
+    input[type="checkbox"].switch {
+        appearance: auto;
+        width: 16px;
+        height: 16px;
+    }
+
+    input[type="checkbox"].switch::before {
+        display: none;
+    }
+}
+
+@media (max-width: 1000px) {
+    .editor {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: none;
+        grid-template-areas:
+            "preview"
+            "main"
+            "thumbnail";
+    }
+}

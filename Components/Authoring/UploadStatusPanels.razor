@@ -1,0 +1,21 @@
+<section id="job-panel" class="card status-panel" aria-labelledby="job-state" hidden>
+    <h2 id="job-state" role="status" aria-live="polite"></h2>
+    <p id="job-detail" class="muted"></p>
+    <progress id="job-progress" max="100" aria-labelledby="job-state"></progress>
+    <div id="job-error" class="alert" role="alert" hidden></div>
+    <ul id="job-warnings" class="warnings" hidden></ul>
+    <div class="actions">
+        <button id="job-retry" type="button" class="button secondary" hidden>Retry</button>
+    </div>
+</section>
+
+<section id="done-panel" class="card done-panel" aria-labelledby="done-heading" hidden>
+    <span class="done-icon" aria-hidden="true"></span>
+    <h2 id="done-heading" tabindex="-1">Your video is ready</h2>
+    <p class="muted">It is still private. Review it, then publish when you're happy.</p>
+    <ul id="done-warnings" class="warnings" hidden></ul>
+    <div class="actions">
+        <a id="job-preview" class="button primary">Review and publish</a>
+        <a class="button secondary" href="/manage/content/upload">Upload another</a>
+    </div>
+</section>

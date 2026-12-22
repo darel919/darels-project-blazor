@@ -1,0 +1,15 @@
+<video-player poster="@PosterUrl">
+    <video-skin class="player-skin">
+        <hlsjs-video class="player-video" src="@Source" playsinline preload="metadata" aria-label="@Title"></hlsjs-video>
+    </video-skin>
+</video-player>
+<script type="module" src="lib/videojs/videojs.js"></script>
+<script type="module" src="js/playback-errors.js"></script>
+
+@code {
+    [Parameter, EditorRequired] public string Source { get; set; } = "";
+
+    [Parameter] public string Title { get; set; } = "";
+
+    [Parameter] public string? PosterUrl { get; set; }
+}

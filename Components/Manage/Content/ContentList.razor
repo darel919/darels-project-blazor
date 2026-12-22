@@ -1,0 +1,91 @@
+@page "/manage/content"
+@attribute [Authorize(Policy = Policies.Author)]
+@using Microsoft.AspNetCore.Authorization
+@using dpOnDotnet.Auth
+@using dpOnDotnet.Components.Manage.Shared
+@using dpOnDotnet.Processing
+@using dpOnDotnet.Projects
+
+@inject IProjectStore ProjectStore
+@inject ICategoryStore CategoryStore
+@inject IJobStore JobStore
+
+<ManageHead />
+<PageTitle>Content · Manage</PageTitle>
+<ManageNav Current="content" />
+
+<div class="manage-page">
+    <div class="page-header">
+        <h1>Content</h1>
+        <a class="button primary upload-action" href="/manage/content/upload">Upload</a>
+    </div>
+
+    <div class="command-bar">
+        <nav class="filter-pills" aria-label="Filter by visibility">
+            @foreach (var option in Enum.GetValues<ContentStatus>())
+            {
+                <a href="@FilterUrl(option)" aria-current="@(option == Status ? "true" : null)">@option</a>
+            }
+        </nav>
+        <form method="get" class="filter-search" role="search">
+            <input type="hidden" name="status" value="@SelectedStatus" />
+            <label class="visually-hidden" for="content-search">Search titles</label>
+            <input id="content-search" type="search" name="q" value="@Search" placeholder="Search your content" />
+        </form>
+    </div>
+
+    <p class="muted result-count" role="status">@Result.Total @(Result.Total == 1 ? "video" : "videos")</p>
+
+    @if (Result.Items.Count == 0)
+    {
+        <p class="empty-state">No content matches these filters.</p>
+    }
+    else
+    {
+        <ContentTable Rows="Result.Items" />
+
+        <nav class="pager" aria-label="Pages">
+            @if (Result.PageNumber > 1)
+            {
+                <a href="@PageUrl(Result.PageNumber - 1)" rel="prev">Previous</a>
+            }
+            <span>Page @Result.PageNumber of @Result.PageCount</span>
+            @if (Result.PageNumber < Result.PageCount)
+            {
+                <a href="@PageUrl(Result.PageNumber + 1)" rel="next">Next</a>
+            }
+        </nav>
+    }
+</div>
+
+@code {
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    [SupplyParameterFromQuery(Name = "q")]
+    public string? Search { get; set; }
+
+    [SupplyParameterFromQuery(Name = "status")]
+    public string? StatusQuery { get; set; }
+
+    [SupplyParameterFromQuery(Name = "page")]
+    public int? PageQuery { get; set; }
+
+    private Page<ContentRow> Result { get; set; } = new([], 0, 1, ContentListing.PageSize);
+
+    private ContentStatus Status => ContentListing.ParseStatus(StatusQuery);
+
+    private string SelectedStatus => Status.ToString().ToLowerInvariant();
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var pageNumber = Math.Max(1, PageQuery ?? 1);
+        Result = await ContentListing.LoadAsync(Search, Status, pageNumber, ProjectStore, CategoryStore, JobStore, HttpContext.RequestAborted);
+    }
+
+    private string FilterUrl(ContentStatus status) =>
+        $"/manage/content?q={Uri.EscapeDataString(Search ?? "")}&status={status.ToString().ToLowerInvariant()}";
+
+    private string PageUrl(int page) =>
+        $"/manage/content?q={Uri.EscapeDataString(Search ?? "")}&status={SelectedStatus}&page={page}";
+}

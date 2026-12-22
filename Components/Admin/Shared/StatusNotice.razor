@@ -1,0 +1,9 @@
+<div class="notice notice-@Kind" role="@(Kind == "error" ? "alert" : "status")">
+    @ChildContent
+</div>
+
+@code {
+    [Parameter] public string Kind { get; set; } = "info";
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

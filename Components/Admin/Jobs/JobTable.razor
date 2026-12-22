@@ -1,0 +1,33 @@
+<div class="job-list" data-active="@(Jobs.Any(job => JobPresentation.IsActive(job.State)) ? "true" : "false")" data-refresh-seconds="15" data-refresh-max="60">
+    @if (Jobs.Count == 0)
+    {
+        <p>No processing jobs yet.</p>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="jobs">
+                <caption>Processing jobs</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Job</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Source and output</th>
+                        <th scope="col">Timing</th>
+                        <th scope="col"><span class="visually-hidden">Actions</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var job in Jobs)
+                    {
+                        <JobRow Job="job" />
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public IReadOnlyList<ProcessingJob> Jobs { get; set; } = [];
+}

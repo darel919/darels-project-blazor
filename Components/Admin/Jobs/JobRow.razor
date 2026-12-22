@@ -1,0 +1,63 @@
+@using System.Globalization
+<tr>
+    <th scope="row" class="job-name">
+        <span class="file">@Job.FileName</span>
+    </th>
+    <td class="job-status">
+        <span class="badge @StateClass">@JobPresentation.StateLabel(Job.State)</span>
+        @if (Job.Progress is { } percent && JobPresentation.IsActive(Job.State))
+        {
+            <progress max="100" value="@percent.ToString(CultureInfo.InvariantCulture)" aria-label="@($"{Job.FileName} progress")">@JobPresentation.Progress(Job)</progress>
+        }
+        @if (!string.IsNullOrEmpty(Job.Stage))
+        {
+            <span class="sub">@Job.Stage @(Job.Progress is null ? "" : JobPresentation.Progress(Job))</span>
+        }
+        @foreach (var warning in Job.Warnings)
+        {
+            <span class="warning">@JobErrorText.Sanitize(warning)</span>
+        }
+        @if (JobErrorText.Sanitize(Job.Error) is { } error)
+        {
+            <span class="error">@error</span>
+        }
+    </td>
+    <td class="job-source">
+        <span>@JobPresentation.SourceSummary(Job.Source)</span>
+        <span class="sub">@AdminFormat.Bytes(Job.SourceBytes) · @JobPresentation.PresetSummary(Job.Choices)</span>
+        <span class="sub">Settings v@(Job.SettingsVersion?.ToString() ?? "-"), asset v@(Job.AssetVersion?.ToString() ?? "-")</span>
+    </td>
+    <td class="job-timing">
+        <span>@AdminFormat.Time(Job.CreatedAt)</span>
+        <span class="sub">@AdminFormat.Duration(JobPresentation.Elapsed(Job)) · attempts @Job.Attempts</span>
+    </td>
+    <td class="job-actions">
+        @if (JobPresentation.CanCancel(Job.State))
+        {
+            <details class="confirm">
+                <summary>Cancel job</summary>
+                <p class="help">Canceling stops this job at its next checkpoint. Source files are not deleted.</p>
+                <button type="submit" name="Command.Cancel" value="@Job.Id" class="button danger">Confirm cancel</button>
+            </details>
+        }
+        @if (JobPresentation.CanRetry(Job.State))
+        {
+            <details class="confirm">
+                <summary>Retry job</summary>
+                <p class="help">Queues this job again.</p>
+                <button type="submit" name="Command.Retry" value="@Job.Id" class="button">Confirm retry</button>
+            </details>
+        }
+    </td>
+</tr>
+
+@code {
+    [Parameter] public ProcessingJob Job { get; set; } = default!;
+
+    private string StateClass => Job.State switch
+    {
+        JobState.Ready => "ok",
+        JobState.Failed => "off",
+        _ => "",
+    };
+}

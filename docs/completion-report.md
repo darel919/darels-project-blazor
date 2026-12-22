@@ -1,0 +1,79 @@
+# Completion report
+
+Status date: 2026-12-22. Status: implemented and verified locally; production environment not verified.
+
+## Repository
+
+- Remote: `https://github.com/darel919/darels-project-blazor` (`origin`).
+- Branch `master`, last commit `85d2c7a`, which is the old application. The whole rewrite is uncommitted and unpushed.
+
+## What changed
+
+- One .NET 11 Blazor application with static server rendering replaces the earlier Blazor app, the Next.js front end, the Elysia API and PocketBase.
+- SQLite storage, a PocketBase importer, Rauthy OIDC sign-in, authoring and superadmin pages, an FFmpeg HLS pipeline, SEO output and Docker packaging.
+- Feature-by-feature status is in `migration-matrix.md`.
+
+## Runtime decisions
+
+- Render mode: static server rendering only. No circuits, no WebAssembly. Public pages carry their content and metadata in the first response.
+- ReadyToRun: off. Two runs on a 1-CPU development machine showed no meaningful startup gain and slower p95 (`deployment.md` section 17).
+- Native AOT: not used and not evaluated.
+
+## Data
+
+- Import of the real exports into a throwaway database: 57 projects, 6 categories, 57 category links, 0 rejected, 0 missing category references, 0 missing masters or thumbnails on the Mac view of the media share. A second run skipped everything.
+- Unmapped PocketBase fields `collectionId`, `collectionName` and the `upload_status` object are not needed by the new schema.
+- The production database has not been created.
+- Schema version 4 (`PRAGMA user_version`, `Data/MigrationScripts.cs`). The importer reads the `projects` and `categories` PocketBase exports only. No other collection was exported or imported.
+
+## Descriptions
+
+Project descriptions render Markdown through Markdig 1.8.0, the one dependency added for this. Raw HTML is escaped except `b`, `strong`, `i`, `em`, `u` and `br`. Links are limited to http, https, mailto and site-relative paths, and images become links.
+
+## Storage and deployment
+
+- VM-local volume `appdata` holds the database and keys. Media is an NFS volume mounted at `/app/storage` (`compose.nfs.yaml`).
+- Setup and user actions are in `deployment.md`. Set `PUBLIC_ORIGIN`, the Rauthy client values, the superadmin subject, the NFS server and export, and the proxy network.
+- The NFS mount has not been tested against TrueNAS.
+
+## Verification run
+
+Environment: arm64 Mac, Docker Desktop, `mcr.microsoft.com/dotnet/sdk:11.0`. Test data is generated FFmpeg fixtures and a test OIDC provider.
+
+```bash
+docker run --rm -v "$PWD":/src -w /src mcr.microsoft.com/dotnet/sdk:11.0 sh -c 'apt-get update && apt-get install -y ffmpeg && dotnet test --artifacts-path /tmp/artifacts'
+docker compose up -d --build
+```
+
+| Check | Result |
+| --- | --- |
+| `dotnet test` in the .NET 11 SDK container | 82 of 82 pass, including real FFmpeg encodes. Without FFmpeg the encode tests skip |
+| Image build, including ffprobe, x264, x265, zscale and tonemap checks | Pass |
+| Container: sign-in (test OIDC provider), upload, encode, publish, anonymous watch, playlist, segment, thumbnail, sitemap | Pass |
+| Container restart, then database volume deleted and restored from the documented offline backup | Watch, playlist and thumbnail load |
+| View counting: first load, repeat loads, parallel loads, HEAD, prefetch, bot, media requests | No duplicate counts |
+| Container: raw watch HTML, HEAD and Range on a segment, YouTube ID redirect, anonymous API, unpublished project hidden everywhere, sign-out | Pass |
+| Browser: play, seek, subtitle cue and audio track on generated HLS | Pass |
+| NuGet vulnerability listing | None found |
+| Browser checks at desktop and phone widths | Done for main public, manage and admin pages |
+
+## Not verified
+
+- Apple HLS conformance. `mediastreamvalidator` and `hlsreport` were not available, so conformance is not claimed.
+- TrueNAS NFS mount, mount loss on the real VM, Dokploy routing and real Rauthy sign-in.
+- Benchmark on the x86 VM, segment serving and memory under conversion. No performance thresholds are set until there is a VM baseline.
+- HDR output and HDR10+ detection against real HDR media. AC-3 passthrough to an AV receiver.
+- Dark mode and keyboard use on every page.
+
+## Decisions that differ from the PRD or remain open
+
+- Uploaded originals are never deleted automatically, including one left behind if the process dies while recording an upload.
+- The admin jobs page refreshes on a bounded timer. The upload page uses server-sent events.
+- Media segment requests check mount and visibility on every request. The cost has not been measured.
+- Data-protection keys are encrypted only when a certificate is configured.
+
+- H.264, HEVC and SVT-AV1 use constant quality with a bitrate cap. The libaom and rav1e fallbacks use a target bitrate.
+
+## Cutover and rollback
+
+Follow `deployment.md`: back up, mount, import into a fresh database, review the reconciliation, test on staging, then switch routing. Keep the old system and the exports until you decide otherwise. Edits made in the new database after cutover do not flow back to PocketBase.

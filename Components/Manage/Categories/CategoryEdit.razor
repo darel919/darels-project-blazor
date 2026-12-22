@@ -1,0 +1,128 @@
+@page "/manage/categories/edit"
+@attribute [Authorize(Policy = Policies.Author)]
+@using Microsoft.AspNetCore.Authorization
+@using dpOnDotnet.Auth
+@using dpOnDotnet.Components.Manage.Shared
+@using dpOnDotnet.Projects
+@using dpOnDotnet.Settings
+
+@inject ICategoryStore CategoryStore
+@inject IAuditLog AuditLog
+@inject NavigationManager Navigation
+
+<ManageHead />
+<PageTitle>Edit category · Manage</PageTitle>
+<ManageNav Current="categories" />
+
+<div class="manage-page">
+@if (category is null)
+{
+    <h1>Category not found</h1>
+    <p>This category does not exist. <a href="/manage/categories">Back to categories</a></p>
+}
+else
+{
+    <h1>Edit category</h1>
+
+    @if (errorMessage is not null)
+    {
+        <div class="alert" role="alert" tabindex="-1" data-focus-on-load>@errorMessage</div>
+    }
+
+    <section class="panel" aria-labelledby="details-heading">
+        <h2 id="details-heading">Details</h2>
+        <EditForm Model="@Form" FormName="category-edit" method="post" OnValidSubmit="SaveAsync" Context="editContext" class="manage-form">
+            <DataAnnotationsValidator />
+            <input type="hidden" name="Form.Version" value="@Form.Version" />
+
+            <div class="field">
+                <label for="category-title">Title</label>
+                <InputText id="category-title" @bind-Value="Form.Title" />
+                <ValidationMessage For="@(() => Form.Title)" class="field-error" />
+            </div>
+
+            <div class="field">
+                <label for="category-description">Description</label>
+                <InputTextArea id="category-description" rows="4" @bind-Value="Form.Description" />
+                <ValidationMessage For="@(() => Form.Description)" class="field-error" />
+            </div>
+
+            <label class="check">
+                <InputCheckbox id="category-hidden" @bind-Value="Form.IsHidden" />
+                Hidden from public pages (projects in it are hidden too)
+            </label>
+
+            <label class="check">
+                <InputCheckbox id="category-exclusive" @bind-Value="Form.IsExclusive" />
+                Exclusive: watch recommendations only show videos from this category
+            </label>
+
+            <div class="actions">
+                <button type="submit" class="button primary">Save category</button>
+                <a href="/manage/categories">Cancel</a>
+            </div>
+        </EditForm>
+    </section>
+}
+</div>
+
+@code {
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    [SupplyParameterFromQuery(Name = "id")]
+    public string? Id { get; set; }
+
+    [SupplyParameterFromForm(FormName = "category-edit")]
+    public CategoryFormModel Form
+    {
+        get => formValue ??= new();
+        set => formValue = value;
+    }
+
+    private CategoryFormModel? formValue;
+
+    private Category? category;
+    private string? errorMessage;
+
+    private CancellationToken Ct => HttpContext.RequestAborted;
+
+    protected override async Task OnInitializedAsync()
+    {
+        category = Id is null ? null : await CategoryStore.FindAsync(Id, Ct);
+        if (category is not null && HttpMethods.IsGet(HttpContext.Request.Method))
+        {
+            Form = CategoryFormModel.From(category);
+        }
+    }
+
+    private async Task SaveAsync(EditContext context)
+    {
+        var current = category;
+        if (current is null)
+        {
+            return;
+        }
+
+        var categories = await CategoryStore.ListAsync(true, Ct);
+        if (CategoryArrangement.IsDuplicateTitle(categories, Form.Title.Trim(), current.Id))
+        {
+            errorMessage = "Another category already uses this title.";
+            return;
+        }
+
+        try
+        {
+            await CategoryStore.UpdateAsync(Form.ApplyTo(current), Ct);
+        }
+        catch (ConflictException)
+        {
+            await AuditLog.WriteAsync(HttpContext.User.Actor(), "category.update", current.Id, "conflict", $"expected version {Form.Version}", Ct);
+            errorMessage = "This category changed after you opened it. Your input is still here; copy what you need, reload, and save again.";
+            return;
+        }
+
+        await AuditLog.WriteAsync(HttpContext.User.Actor(), "category.update", current.Id, "succeeded", $"expected version {Form.Version}", Ct);
+        Navigation.NavigateTo("/manage/categories?notice=saved", forceLoad: true);
+    }
+}

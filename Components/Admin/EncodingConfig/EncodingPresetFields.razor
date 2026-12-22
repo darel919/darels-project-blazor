@@ -1,0 +1,38 @@
+<section class="card" aria-labelledby="presets-heading">
+    <h2 id="presets-heading">Quality presets</h2>
+    <div class="table-wrap">
+        <table>
+            <caption>Quality presets with units in column headings</caption>
+            <thead>
+                <tr>
+                    <th scope="col">Preset</th>
+                    <th scope="col">Enabled</th>
+                    <th scope="col">Short edge (px)</th>
+                    <th scope="col">Video bitrate (kbps)</th>
+                    <th scope="col">Maxrate (kbps)</th>
+                    <th scope="col">Buffer (kbps)</th>
+                    <th scope="col">Audio bitrate (kbps)</th>
+                </tr>
+            </thead>
+            <tbody>
+                @for (var index = 0; index < Form.Presets.Count; index++)
+                {
+                    var row = index;
+                    <tr>
+                        <th scope="row">@Form.Presets[row].Name</th>
+                        <td><InputCheckbox @bind-Value="Form.Presets[row].Enabled" aria-label="@($"Enable {Form.Presets[row].Name}")" /></td>
+                        <td><InputNumber @bind-Value="Form.Presets[row].ShortEdge" min="144" max="4320" step="2" aria-label="@($"{Form.Presets[row].Name} short edge in pixels")" /></td>
+                        <td><InputNumber @bind-Value="Form.Presets[row].VideoBitrateKbps" min="100" max="100000" step="100" aria-label="@($"{Form.Presets[row].Name} video bitrate in kbps")" /></td>
+                        <td><InputNumber @bind-Value="Form.Presets[row].MaxRateKbps" min="100" max="120000" step="100" aria-label="@($"{Form.Presets[row].Name} maxrate in kbps")" /></td>
+                        <td><InputNumber @bind-Value="Form.Presets[row].BufSizeKbps" min="100" max="240000" step="100" aria-label="@($"{Form.Presets[row].Name} buffer size in kbps")" /></td>
+                        <td><InputNumber @bind-Value="Form.Presets[row].AudioBitrateKbps" min="64" max="640" step="8" aria-label="@($"{Form.Presets[row].Name} audio bitrate in kbps")" /></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+@code {
+    [Parameter] public EncodingFormModel Form { get; set; } = default!;
+}

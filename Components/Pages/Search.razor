@@ -1,99 +1,102 @@
 ﻿@page "/search"
-@using System.Text.Json
-@using System.Text.Json.Serialization
-@using dpOnDotnet.Components.Models
-@inject HttpClient Http
-@inject NavigationManager Navigation
-@rendermode InteractiveServer
+@using Microsoft.AspNetCore.WebUtilities
+@inject ILogger<Search> Logger
+@inject IProjectStore ProjectStore
 
-<h2>Search</h2>
-
-@if(string.IsNullOrEmpty(searchQuery)) {
-    <h5>Enter your search query</h5>
-}
-
-@if (searchResults != null && !string.IsNullOrEmpty(searchQuery)) {
-    <h5>@searchResults.Count videos found with query "@searchQuery"</h5>
-    
-    <!-- Instead of foreach loop, use the LibraryView component -->
-    <dpOnDotnet.Components.Modules.LibraryView Videos="@searchResults" />
-}
-@if(searchResults == null) {
-    <h1>No results for @searchQuery</h1>
-}
-else if (isSearching && !string.IsNullOrEmpty(searchQuery))
+@if (unavailable)
 {
-    <p>Please wait...</p>
+    <ServiceUnavailable />
+}
+else if (outOfRange)
+{
+    <PageMeta Title="Page not found · darel's Projects" Description="There are no search results on this page." Robots="noindex,nofollow" />
+    <StatusPage Code="404" Heading="Page not found" Message="There are no search results on this page." />
+}
+else
+{
+    <PageMeta Title="@TitleFor"
+              Description="Search darel's archived video projects by title or description."
+              Robots="noindex,nofollow" />
+    <article class="listing">
+        <h1>Search</h1>
+        @if (term.Length == 0)
+        {
+            <p class="listing-intro">Type part of a title or description in the search box to find projects.</p>
+        }
+        else if (result is { } listing)
+        {
+            <p class="listing-intro" role="status">@listing.Total @(listing.Total == 1 ? "result" : "results") for "@term"</p>
+            <ProjectGrid Projects="@listing.Items" />
+            <Pager Current="@pageNumber" PageCount="@listing.PageCount" PageHref="@PageLink" />
+        }
+    </article>
 }
 
 @code {
-    private readonly string API = "https://api.darelisme.my.id";
-    private string? searchQuery;
-    private List<FetchedData> searchResults = new List<FetchedData>();
-    private bool isSearching;
-    private System.Threading.Timer? debounceTimer;
+    private const int MaxTermLength = 128;
 
-    protected override void OnInitialized()
-    {
-        Navigation.LocationChanged += OnLocationChanged;
-    }
-    
+    [SupplyParameterFromQuery(Name = "q")]
+    public string? Q { get; set; }
+
+    [SupplyParameterFromQuery(Name = "page")]
+    public int? PageParam { get; set; }
+
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    private string term = "";
+    private int pageNumber;
+    private Page<Project>? result;
+    private bool unavailable;
+    private bool outOfRange;
+
+    private CancellationToken Ct => HttpContext?.RequestAborted ?? CancellationToken.None;
+
+    private string TitleFor => term.Length == 0
+        ? "Search · darel's Projects"
+        : $"Search: {term} · darel's Projects";
+
     protected override async Task OnInitializedAsync()
     {
-        await HandleLocationChanged();
-    }
-
-    private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
-    {
-        _ = HandleLocationChanged();
-    }
-
-    private async Task HandleLocationChanged()
-    {
-        isSearching = true;
-        var uri = Navigation.ToAbsoluteUri(Navigation.Uri);
-        var query = System.Web.HttpUtility.ParseQueryString(uri.Query);
-        searchQuery = query.Get("q") ?? string.Empty;
-
-        if (!string.IsNullOrEmpty(searchQuery)) {
-            await FetchSearchResults();
-        }
-        isSearching = false;
-        StateHasChanged(); 
-    }
-
-    private async Task FetchSearchResults()
-    {
-        if (!string.IsNullOrEmpty(searchQuery))
+        term = NormalizeTerm(Q);
+        pageNumber = Math.Max(1, PageParam ?? 1);
+        if (term.Length == 0)
         {
-            searchResults = await FetchSearchResultsAsync(searchQuery);
+            return;
         }
-        else
-        {
-            searchResults = new List<FetchedData>();
-        }
-    }
 
-    private async Task<List<FetchedData>> FetchSearchResultsAsync(string query)
-    {
         try
         {
-            // Use direct IP address for fetching videos
-            var options = new JsonSerializerOptions
+            var query = new ProjectQuery { Search = term, PageNumber = pageNumber };
+            var page = await ProjectStore.ListAsync(query, Ct);
+            if (pageNumber > page.PageCount)
             {
-                PropertyNameCaseInsensitive = true
-            };
-            
-            var response = await Http.GetFromJsonAsync<Response>(
-                $"http://10.10.10.10:328/dp/search?q={query}", options);
-            isSearching = false;
-            return response?.data ?? new List<FetchedData>();
+                outOfRange = true;
+            }
+            else
+            {
+                result = page;
+            }
         }
-        catch (Exception ex)
+        catch (SqliteException exception)
         {
-            isSearching = false;
-            Console.WriteLine($"Error fetching search results: {ex.Message}");
-            return new List<FetchedData>();
+            Logger.LogError(exception, "The database failed while loading search results.");
+            unavailable = true;
         }
     }
+
+    private static string NormalizeTerm(string? raw)
+    {
+        var trimmed = raw?.Trim() ?? "";
+        return trimmed.Length > MaxTermLength ? trimmed[..MaxTermLength].TrimEnd() : trimmed;
+    }
+
+    private string PageLink(int page) =>
+        QueryHelpers.AddQueryString(
+            "/search",
+            new Dictionary<string, string?>
+            {
+                ["q"] = term,
+                ["page"] = page.ToString(CultureInfo.InvariantCulture),
+            });
 }

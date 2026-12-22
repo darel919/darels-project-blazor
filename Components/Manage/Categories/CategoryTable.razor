@@ -1,0 +1,50 @@
+@using dpOnDotnet.Projects
+
+<table class="content-table category-table">
+    <thead>
+        <tr>
+            <th scope="col">Name</th>
+            <th scope="col">Visibility</th>
+            <th scope="col">Order</th>
+            <th scope="col"><span class="visually-hidden">Actions</span></th>
+        </tr>
+    </thead>
+    <tbody>
+        @for (var index = 0; index < Categories.Count; index++)
+        {
+            var category = Categories[index];
+            var menuId = $"row-menu-{category.Id}";
+            var editUrl = $"/manage/categories/edit?id={Uri.EscapeDataString(category.Id)}";
+            <tr>
+                <td class="cell-name">
+                    <a href="@editUrl">@category.Title</a>
+                    <span class="cell-description">@category.Description</span>
+                </td>
+                <td class="cell-status">
+                    <span class="badge @(category.IsHidden ? "" : "ok")">@(category.IsHidden ? "Hidden" : "Public")</span>
+                    @if (category.IsExclusive)
+                    {
+                        <span class="badge" title="Watch recommendations only show videos from this category.">Exclusive</span>
+                    }
+                </td>
+                <td class="cell-order">
+                    <button type="submit" class="icon-button move-up" name="OrderForm.Command" value="up:@category.Id" disabled="@(index == 0)" aria-label="Move @category.Title up"></button>
+                    <button type="submit" class="icon-button move-down" name="OrderForm.Command" value="down:@category.Id" disabled="@(index == Categories.Count - 1)" aria-label="Move @category.Title down"></button>
+                </td>
+                <td class="cell-actions">
+                    <button class="more-button" type="button" popovertarget="@menuId">
+                        <span class="visually-hidden">Actions for @category.Title</span>
+                    </button>
+                    <div id="@menuId" class="row-menu" popover>
+                        <a href="@editUrl">Edit details</a>
+                        <a href="/manage/categories?delete=@Uri.EscapeDataString(category.Id)">Delete</a>
+                    </div>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<Category> Categories { get; set; } = [];
+}

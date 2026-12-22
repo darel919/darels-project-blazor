@@ -1,0 +1,110 @@
+@page "/admin/audit"
+@inherits AdminPageBase
+@layout AdminLayout
+<PageTitle>Audit - Admin</PageTitle>
+
+<header class="page-header">
+    <h1 tabindex="-1">Audit history</h1>
+</header>
+
+<form method="get" class="filter-search audit-search" role="search">
+    <label class="visually-hidden" for="audit-search">Search entries</label>
+    <input id="audit-search" name="q" type="search" maxlength="@MaxSearchLength" value="@Q" autocomplete="off" placeholder="Search actor, action or target" />
+</form>
+
+@if (_visible.Count == 0)
+{
+    <p class="empty-state">No entries on this page.</p>
+}
+else
+{
+    <div class="table-wrap">
+        <table class="audit">
+            <caption>Audit entries, page @_page</caption>
+            <thead>
+                <tr>
+                    <th scope="col">When</th>
+                    <th scope="col">Actor</th>
+                    <th scope="col">Action</th>
+                    <th scope="col">Target</th>
+                    <th scope="col">Outcome</th>
+                    <th scope="col">Detail</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var entry in _visible)
+                {
+                    <tr>
+                        <td>@AdminFormat.Time(entry.At)</td>
+                        <td title="@entry.Actor">@ActorLabel.For(entry.Actor, _viewer)</td>
+                        <td>@entry.Action</td>
+                        <td class="detail">@_names?.Readable(entry.Target)</td>
+                        <td><span class="badge @(entry.Outcome == "succeeded" ? "ok" : entry.Outcome is "failed" or "conflict" or "denied" ? "off" : "")">@entry.Outcome</span></td>
+                        <td class="detail">@_names?.Readable(entry.Detail)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+<nav class="pager" aria-label="Audit pages">
+    @if (_page > 1)
+    {
+        <a href="@PageUrl(_page - 1)" rel="prev">Previous page</a>
+    }
+    <span>Page @_page</span>
+    @if (_hasNext)
+    {
+        <a href="@PageUrl(_page + 1)" rel="next">Next page</a>
+    }
+</nav>
+
+@code {
+    private const int PageSize = 50;
+    private const int MaxSearchLength = 128;
+    private const int MaxPage = 10_000;
+
+    [SupplyParameterFromQuery(Name = "q")]
+    public string? Q { get; set; }
+
+    [SupplyParameterFromQuery(Name = "page")]
+    public int? PageNumber { get; set; }
+
+    [Inject] private IAuditLog AuditLog { get; set; } = default!;
+    [Inject] private AuthenticationStateProvider Auth { get; set; } = default!;
+    [Inject] private IAuthorizationService Authorization { get; set; } = default!;
+
+    [Inject] private IProjectStore Projects { get; set; } = default!;
+    [Inject] private ICategoryStore Categories { get; set; } = default!;
+    [Inject] private IJobStore Jobs { get; set; } = default!;
+
+    private IReadOnlyList<AuditEntry> _visible = [];
+    private AuditNames? _names;
+    private string _viewer = string.Empty;
+    private bool _hasNext;
+    private int _page = 1;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _viewer = await AdminIdentity.RequireSuperAdminAsync(Auth, Authorization);
+        _page = Math.Clamp(PageNumber ?? 1, 1, MaxPage);
+        var entries = await AuditLog.SearchAsync(SearchText(), PageSize + 1, (_page - 1) * PageSize, Ct);
+        _hasNext = entries.Count > PageSize;
+        _visible = entries.Take(PageSize).ToList();
+        _names = await AuditNames.LoadAsync(_visible, Projects, Categories, Jobs, Ct);
+    }
+
+    private string? SearchText()
+    {
+        var trimmed = Q?.Trim();
+        return string.IsNullOrEmpty(trimmed) ? null : trimmed[..Math.Min(trimmed.Length, MaxSearchLength)];
+    }
+
+    private string PageUrl(int page)
+    {
+        var text = SearchText();
+        var query = text is null ? string.Empty : $"&q={Uri.EscapeDataString(text)}";
+        return $"/admin/audit?page={page}{query}";
+    }
+}
