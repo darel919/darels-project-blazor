@@ -11,12 +11,12 @@ public static class Hosting
         services.Configure<ForwardedHeadersOptions>(options =>
         {
             options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto | ForwardedHeaders.XForwardedHost;
-            foreach (var proxy in configuration.GetSection("Proxy:KnownProxies").Get<string[]>() ?? [])
+            foreach (var proxy in Entries(configuration, "Proxy:KnownProxies"))
             {
                 options.KnownProxies.Add(IPAddress.Parse(proxy));
             }
 
-            foreach (var network in configuration.GetSection("Proxy:KnownNetworks").Get<string[]>() ?? [])
+            foreach (var network in Entries(configuration, "Proxy:KnownNetworks"))
             {
                 options.KnownIPNetworks.Add(System.Net.IPNetwork.Parse(network));
             }
@@ -24,6 +24,9 @@ public static class Hosting
         services.Configure<HostOptions>(options => options.ShutdownTimeout = TimeSpan.FromSeconds(30));
         return services;
     }
+
+    private static IEnumerable<string> Entries(IConfiguration configuration, string key) =>
+        (configuration.GetSection(key).Get<string[]>() ?? []).Where(entry => !string.IsNullOrWhiteSpace(entry));
 
     public static void RemoveHostedWorkers(this IServiceCollection services)
     {
@@ -38,6 +41,7 @@ public static class Hosting
     public static WebApplication UseDarelPipeline(this WebApplication app)
     {
         app.UseForwardedHeaders();
+        app.UsePublicHttpsScheme();
         if (!app.Environment.IsDevelopment())
         {
             app.UseExceptionHandler("/Error", createScopeForErrors: true);
@@ -53,6 +57,24 @@ public static class Hosting
         app.UseAuthorization();
         app.UseAntiforgery();
         return app;
+    }
+
+    private static void UsePublicHttpsScheme(this WebApplication app)
+    {
+        if (!Uri.TryCreate(app.Configuration["PublicOrigin"], UriKind.Absolute, out var origin) || origin.Scheme != Uri.UriSchemeHttps)
+        {
+            return;
+        }
+
+        app.Use((context, next) =>
+        {
+            if (string.Equals(context.Request.Host.Value, origin.Authority, StringComparison.OrdinalIgnoreCase))
+            {
+                context.Request.Scheme = Uri.UriSchemeHttps;
+            }
+
+            return next(context);
+        });
     }
 
     private static Task SkipStatusPagesForMachineRequests(HttpContext context, RequestDelegate next)

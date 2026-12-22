@@ -25,10 +25,11 @@ public sealed class SiteHost : IAsyncDisposable
 
     public string Origin { get; }
 
-    public static async Task<SiteHost> StartAsync(string root, CancellationToken ct)
+    public static async Task<SiteHost> StartAsync(
+        string root, CancellationToken ct, params (string Key, string Value)[] overrides)
     {
         var origin = $"http://127.0.0.1:{FreePort()}";
-        var host = new SiteHost(root, origin, Launch(root, origin));
+        var host = new SiteHost(root, origin, Launch(root, origin, overrides));
         try
         {
             await host.WaitUntilLiveAsync(ct);
@@ -78,7 +79,7 @@ public sealed class SiteHost : IAsyncDisposable
         DeleteRoot();
     }
 
-    private static Process Launch(string root, string origin)
+    private static Process Launch(string root, string origin, (string Key, string Value)[] overrides)
     {
         var startInfo = new ProcessStartInfo(Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") ?? "dotnet")
         {
@@ -88,7 +89,7 @@ public sealed class SiteHost : IAsyncDisposable
             WorkingDirectory = root,
         };
         startInfo.ArgumentList.Add(Path.Combine(AppContext.BaseDirectory, "dpOnDotnet.dll"));
-        foreach (var (key, value) in Settings(root, origin))
+        foreach (var (key, value) in Settings(root, origin).Concat(overrides))
         {
             startInfo.Environment[key] = value;
         }

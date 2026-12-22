@@ -22,7 +22,7 @@ Config section `Auth` (environment: `Auth__Authority`, `Auth__ClientId`, and so 
 | `PublicOrigin` | Public origin, for example `https://projects.darelisme.my.id`. Required in `Production`: startup fails if it is empty. Outside Production it defaults to `http://localhost:8080`. The sign-in callback must come from this origin, or sign-in returns 500 "Sign-in origin does not match PublicOrigin." |
 | `DataProtection:KeysPath` | Key directory, default `.data/keys` relative to the content root. Mount it as a persistent volume. Keys are stored unencrypted. Anyone who can read this directory can forge session cookies, so restrict access to it and to the volume that holds it. |
 
-Run the app behind a reverse proxy only after forwarded headers are configured with the proxy's known addresses (`Proxy:KnownProxies` or `Proxy:KnownNetworks`). Otherwise the scheme seen by the app is `http`, and the callback check fails.
+When `PublicOrigin` is HTTPS, requests for its host are treated as HTTPS, so sign-in works even if the reverse proxy does not forward the scheme. Serve that host only over HTTPS. Configure the proxy's known addresses (`Proxy:KnownProxies` or `Proxy:KnownNetworks`) so the app sees real visitor addresses.
 
 ## Rauthy client settings
 
