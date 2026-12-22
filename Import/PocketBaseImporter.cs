@@ -14,7 +14,7 @@ public sealed class PocketBaseImporter(Database database, string thumbnailsDirec
         tally.DuplicateYouTubeIds = CountSharedYouTubeIds(projects);
         var committed = await WriteAsync(arguments, categories, projects, tally, ct);
         var media = arguments.MediaRoot is { } root
-            ? ImportMediaCheck.Check(root, thumbnailsDirectory, projects.Where(item => item.Project.Source == ProjectSources.SelfHosted).Select(item => item.Project.Id))
+            ? ImportMediaCheck.Check(key => File.Exists(Path.Combine(root, key)), thumbnailsDirectory, projects.Where(item => item.Project.Source == ProjectSources.SelfHosted).Select(item => item.Project.Id))
             : null;
         return new ImportReport(
             arguments.DryRun,

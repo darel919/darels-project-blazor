@@ -44,10 +44,10 @@ internal sealed class MediaDelivery(IMediaStorage storage, MediaAccessGate gate)
             return Results.NotFound();
         }
 
-        var path = storage.ResolveThumbnail(projectId);
-        if (path is not null)
+        var file = storage.ResolveThumbnail(projectId);
+        if (file is not null)
         {
-            return MediaResults.Thumbnail(http, path, ThumbnailContentType, granted);
+            return MediaResults.Thumbnail(http, storage, file, ThumbnailContentType, granted);
         }
 
         if (!storage.IsMounted())
@@ -58,7 +58,7 @@ internal sealed class MediaDelivery(IMediaStorage storage, MediaAccessGate gate)
         return granted == MediaAccess.Public ? MediaResults.Placeholder(http) : Results.NotFound();
     }
 
-    private IResult Deliver(HttpContext http, MediaAccess access, string name, string? path)
+    private IResult Deliver(HttpContext http, MediaAccess access, string name, MediaFile? file)
     {
         var contentType = MediaContentTypes.For(name);
         if (contentType is null)
@@ -66,11 +66,11 @@ internal sealed class MediaDelivery(IMediaStorage storage, MediaAccessGate gate)
             return Results.NotFound();
         }
 
-        if (path is null)
+        if (file is null)
         {
             return storage.IsMounted() ? Results.NotFound() : ServiceUnavailableResult.Create(http);
         }
 
-        return MediaResults.File(http, path, contentType, access, MediaContentTypes.IsPlaylist(name));
+        return MediaResults.File(http, storage, file, contentType, access, MediaContentTypes.IsPlaylist(name));
     }
 }

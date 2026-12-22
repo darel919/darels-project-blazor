@@ -10,7 +10,7 @@ public sealed record PublishMarker(string JobId, double DurationSeconds, int Wid
 
 public sealed record PublishedVersion(int Version, PublishMarker Marker);
 
-public sealed class AssetPublisher(IMediaStorage storage, StorageLayout layout, IProjectStore projects)
+public sealed class AssetPublisher(IMediaStorage storage, IProjectStore projects)
 {
     private readonly SemaphoreSlim _gate = new(1, 1);
 
@@ -25,10 +25,8 @@ public sealed class AssetPublisher(IMediaStorage storage, StorageLayout layout, 
             var marker = new PublishMarker(jobId, asset.DurationSeconds, asset.Width, asset.Height);
             await File.WriteAllTextAsync(Path.Combine(stagingDirectory, JobLimits.PublishMarkerName),
                 JsonSerializer.Serialize(marker), ct);
-            PlaceThumbnail(projectId, stagingDirectory);
-            var target = storage.AssetDirectory(projectId, version);
-            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-            Directory.Move(stagingDirectory, target);
+            await PlaceThumbnailAsync(projectId, stagingDirectory, ct);
+            await storage.PublishAsync(stagingDirectory, projectId, version, ct);
             await projects.SetAssetAsync(projectId, version, asset.DurationSeconds, asset.Width, asset.Height, ct);
             return version;
         }
@@ -38,7 +36,7 @@ public sealed class AssetPublisher(IMediaStorage storage, StorageLayout layout, 
         }
     }
 
-    private void PlaceThumbnail(string projectId, string stagingDirectory)
+    private async Task PlaceThumbnailAsync(string projectId, string stagingDirectory, CancellationToken ct)
     {
         var staged = Path.Combine(stagingDirectory, JobLimits.ThumbnailFileName);
         if (!File.Exists(staged))
@@ -48,14 +46,10 @@ public sealed class AssetPublisher(IMediaStorage storage, StorageLayout layout, 
 
         if (storage.ResolveThumbnail(projectId) is null)
         {
-            var target = storage.ThumbnailPath(projectId);
-            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-            File.Move(staged, target);
+            await storage.SaveThumbnailAsync(staged, projectId, ct);
         }
-        else
-        {
-            File.Delete(staged);
-        }
+
+        File.Delete(staged);
     }
 
     public async Task<PublishedVersion?> RecoverAsync(string projectId, string jobId, CancellationToken ct)
@@ -63,7 +57,7 @@ public sealed class AssetPublisher(IMediaStorage storage, StorageLayout layout, 
         await _gate.WaitAsync(ct);
         try
         {
-            var published = FindPublished(projectId, jobId);
+            var published = await FindPublishedAsync(projectId, jobId, ct);
             if (published is null)
             {
                 return null;
@@ -90,7 +84,7 @@ public sealed class AssetPublisher(IMediaStorage storage, StorageLayout layout, 
     private int NextVersion(string projectId, int? currentVersion)
     {
         var highest = currentVersion ?? 0;
-        foreach (var (version, _) in layout.PublishedVersions(projectId))
+        foreach (var version in storage.PublishedVersions(projectId))
         {
             highest = Math.Max(highest, version);
         }
@@ -98,17 +92,17 @@ public sealed class AssetPublisher(IMediaStorage storage, StorageLayout layout, 
         return highest + 1;
     }
 
-    private PublishedVersion? FindPublished(string projectId, string jobId)
+    private async Task<PublishedVersion?> FindPublishedAsync(string projectId, string jobId, CancellationToken ct)
     {
-        foreach (var (version, directory) in layout.PublishedVersions(projectId))
+        foreach (var version in storage.PublishedVersions(projectId))
         {
-            var markerPath = Path.Combine(directory, JobLimits.PublishMarkerName);
-            if (!File.Exists(markerPath))
+            if (storage.ResolveAssetFile(projectId, version, JobLimits.PublishMarkerName) is not { } file)
             {
                 continue;
             }
 
-            var marker = JsonSerializer.Deserialize<PublishMarker>(File.ReadAllText(markerPath))
+            await using var stream = storage.OpenRead(file);
+            var marker = await JsonSerializer.DeserializeAsync<PublishMarker>(stream, cancellationToken: ct)
                 ?? throw new InvalidOperationException("A publish marker is empty.");
             if (marker.JobId == jobId)
             {

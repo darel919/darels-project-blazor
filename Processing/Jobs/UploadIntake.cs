@@ -65,11 +65,7 @@ public sealed class UploadIntake(IJobStore jobs, IProjectStore projects, ICatego
 
     private void EnsureCapacity(long size)
     {
-        storage.EnsureAvailable();
-        if (storage.Check().FreeBytes < size * 2)
-        {
-            throw new StorageUnavailableException("There is not enough free disk space for this upload.");
-        }
+        storage.EnsureCapacity(size * 2);
     }
 
     private async Task<Project> ResolveProjectAsync(NewUpload upload, CancellationToken ct) =>

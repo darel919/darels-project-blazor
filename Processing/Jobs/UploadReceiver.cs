@@ -57,8 +57,10 @@ public sealed class UploadReceiver(IMediaStorage storage, ISettingsStore setting
         try
         {
             var digest = await CopyToPartFileAsync(job, partPath, content, token);
-            var uploaded = await PromoteOriginalAsync(job, partPath, digest, token);
-            var inspected = await probe.InspectAsync(uploaded, token);
+            var key = storage.OriginalKey(job.ProjectId, job.Id, UploadRules.ExtensionOf(job.FileName));
+            using var original = await storage.KeepAsync(partPath, key, token);
+            var uploaded = await RecordUploadedAsync(job, key, digest, token);
+            var inspected = await probe.InspectAsync(uploaded, original.Path, token);
             await audit.WriteAsync(actor, "job.receive", job.Id, inspected.State.ToString(), inspected.Error, token);
             return inspected;
         }
@@ -111,20 +113,15 @@ public sealed class UploadReceiver(IMediaStorage storage, ISettingsStore setting
         return new StreamDigest(bytes, Convert.ToHexStringLower(hash.GetHashAndReset()));
     }
 
-    private Task<ProcessingJob> PromoteOriginalAsync(ProcessingJob job, string partPath, StreamDigest digest, CancellationToken token)
-    {
-        var originalPath = storage.OriginalPath(job.ProjectId, job.Id, UploadRules.ExtensionOf(job.FileName));
-        Directory.CreateDirectory(Path.GetDirectoryName(originalPath)!);
-        File.Move(partPath, originalPath, overwrite: false);
-        return writer.ChangeAsync(job, JobState.Uploaded,
+    private Task<ProcessingJob> RecordUploadedAsync(ProcessingJob job, string key, StreamDigest digest, CancellationToken token) =>
+        writer.ChangeAsync(job, JobState.Uploaded,
             current => current with
             {
-                SourcePath = originalPath,
+                SourcePath = key,
                 SourceSha256 = digest.Sha256,
                 SourceBytes = digest.Bytes,
                 Stage = "Uploaded",
             }, token);
-    }
 
     private async Task RollbackAsync(string jobId, string partPath, JobState target, string message, CancellationToken ct)
     {

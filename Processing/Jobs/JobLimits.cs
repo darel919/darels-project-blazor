@@ -15,7 +15,7 @@ public static class JobLimits
     public static readonly TimeSpan SweepInterval = TimeSpan.FromHours(1);
     public static readonly TimeSpan ThumbnailTimeout = TimeSpan.FromMinutes(2);
     public static readonly TimeSpan WorkerErrorBackoff = TimeSpan.FromSeconds(10);
-    public const string PublishMarkerName = ".dp-job";
+    public const string PublishMarkerName = "dp-job.json";
     public const string ThumbnailFileName = "thumbnail.jpg";
     public const string ThumbnailTempSuffix = ".tmp";
 }

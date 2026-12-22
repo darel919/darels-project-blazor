@@ -10,6 +10,7 @@ public sealed class StorageOptions
     public string AssetsDirectory { get; set; } = "dp-assets";
     public string OutroLandscape { get; set; } = "dpProcessor/outro/landscape.mp4";
     public string OutroPortrait { get; set; } = "dpProcessor/outro/portrait.mp4";
+    public string WorkDirectory { get; set; } = ".data/work";
     public string SentinelFile { get; set; } = "";
     public long MinimumFreeBytes { get; set; } = 2L * 1024 * 1024 * 1024;
 }
@@ -23,16 +24,22 @@ public interface IMediaStorage
     StorageHealth Check();
     bool IsMounted();
     void EnsureAvailable();
-    string? ResolveLegacyFile(string fileName);
-    string? ResolveAssetFile(string projectId, int assetVersion, string relativePath);
-    string AssetDirectory(string projectId, int assetVersion);
+    void EnsureCapacity(long bytes);
+    MediaFile? Find(string key);
+    MediaFile? ResolveLegacyFile(string fileName);
+    MediaFile? ResolveAssetFile(string projectId, int assetVersion, string relativePath);
+    MediaFile? ResolveThumbnail(string projectId);
+    bool HasLegacyMaster(string projectId);
+    Stream OpenRead(MediaFile file);
+    Task<LocalCopy?> CheckoutAsync(string key, CancellationToken ct);
+    Task<LocalCopy?> CheckoutOutroAsync(bool portrait, CancellationToken ct);
     string StagingDirectory(string jobId);
     string UploadPath(string jobId);
-    string OriginalPath(string projectId, string jobId, string extension);
-    string ThumbnailPath(string projectId);
-    string? ResolveThumbnail(string projectId);
-    string? ResolveOutro(bool portrait);
-    bool HasLegacyMaster(string projectId);
+    string OriginalKey(string projectId, string jobId, string extension);
+    Task<LocalCopy> KeepAsync(string localPath, string key, CancellationToken ct);
+    Task SaveThumbnailAsync(string localPath, string projectId, CancellationToken ct);
+    IReadOnlyList<int> PublishedVersions(string projectId);
+    Task PublishAsync(string stagingDirectory, string projectId, int version, CancellationToken ct);
 }
 
 public static class MediaUrls

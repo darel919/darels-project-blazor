@@ -20,15 +20,14 @@ public sealed class ThumbnailService(IProjectStore projects, IMediaStorage stora
         }
 
         var input = storage.UploadPath(Guid.NewGuid().ToString("N") + "-thumbnail");
-        var output = storage.ThumbnailPath(projectId) + "." + Guid.NewGuid().ToString("N") + JobLimits.ThumbnailTempSuffix;
+        var output = input + JobLimits.ThumbnailTempSuffix;
         Directory.CreateDirectory(Path.GetDirectoryName(input)!);
-        Directory.CreateDirectory(Path.GetDirectoryName(output)!);
         try
         {
             await CopyInputAsync(content, input, ct);
             await EnsureImageAsync(input, ct);
             await ConvertToJpegAsync(input, output, ct);
-            File.Move(output, storage.ThumbnailPath(projectId), overwrite: true);
+            await storage.SaveThumbnailAsync(output, projectId, ct);
             await audit.WriteAsync(actor, "project.thumbnail", projectId, "ok", null, ct);
         }
         finally

@@ -8,7 +8,7 @@ public sealed class ThumbnailCreator(IMediaStorage storage, IHlsPackager package
 {
     public const string FailedWarning = "A thumbnail could not be generated. Add one manually.";
 
-    public async Task<string?> CreateIfMissingAsync(ProcessingJob job, SourceInfo source, CancellationToken ct)
+    public async Task<string?> CreateIfMissingAsync(ProcessingJob job, string sourceFile, SourceInfo source, CancellationToken ct)
     {
         if (storage.ResolveThumbnail(job.ProjectId) is not null)
         {
@@ -18,7 +18,7 @@ public sealed class ThumbnailCreator(IMediaStorage storage, IHlsPackager package
         var staged = Path.Combine(storage.StagingDirectory(job.Id), JobLimits.ThumbnailFileName);
         try
         {
-            await packager.CreateThumbnailAsync(job.SourcePath!, source, staged, ct);
+            await packager.CreateThumbnailAsync(sourceFile, source, staged, ct);
             return null;
         }
         catch (Exception exception) when (exception is not OperationCanceledException)

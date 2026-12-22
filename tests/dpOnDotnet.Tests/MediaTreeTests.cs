@@ -1,6 +1,4 @@
 using dpOnDotnet.Media;
-using Microsoft.Extensions.FileProviders;
-using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using Xunit;
 
@@ -29,10 +27,8 @@ public sealed class MediaTreeTests : IDisposable
         File.WriteAllText(thumbnail, "jpeg");
 
         Assert.True(storage.IsMounted());
-        Assert.Equal(thumbnail, storage.ResolveThumbnail("project-1"));
-        Assert.Equal(Path.Combine(_root, "dpThumbnails", "project-2.jpg"), storage.ThumbnailPath("project-2"));
-        Assert.Equal(Path.Combine(_root, "dp-assets", "project-1", "3"), storage.AssetDirectory("project-1", 3));
-        Assert.True(Directory.Exists(Path.Combine(_root, "dp-assets", "project-1")));
+        Assert.Equal(thumbnail, storage.ResolveThumbnail("project-1")?.LocalPath);
+        Assert.Equal(Path.Combine(_root, "dp-uploads", "job-1.part"), storage.UploadPath("job-1"));
     }
 
     [Fact]
@@ -61,8 +57,8 @@ public sealed class MediaTreeTests : IDisposable
         Assert.Null(storage.ResolveAssetFile("project-1", 1, "/etc/passwd"));
         Assert.Null(tree.FindFile("../secret.txt"));
         Assert.Null(tree.FindFile("/etc/passwd"));
-        Assert.Throws<ArgumentException>(() => storage.AssetDirectory("../project-1", 1));
-        Assert.Throws<ArgumentException>(() => storage.ThumbnailPath(".."));
+        Assert.Throws<ArgumentException>(() => storage.OriginalKey("../project-1", "job-1", ".mp4"));
+        Assert.Throws<ArgumentException>(() => storage.UploadPath(".."));
     }
 
     [Fact]
@@ -89,17 +85,6 @@ public sealed class MediaTreeTests : IDisposable
         }
     }
 
-    private FileSystemMediaStorage Storage(string? root = null) =>
-        new(Options.Create(new StorageOptions { Root = root ?? _root, MinimumFreeBytes = 0 }), new ContentRoot());
-
-    private sealed class ContentRoot : IHostEnvironment
-    {
-        public string EnvironmentName { get; set; } = Environments.Production;
-
-        public string ApplicationName { get; set; } = "dpOnDotnet.Tests";
-
-        public string ContentRootPath { get; set; } = Path.GetTempPath();
-
-        public IFileProvider ContentRootFileProvider { get; set; } = new NullFileProvider();
-    }
+    private MediaStorage Storage(string? root = null) =>
+        new(Options.Create(new StorageOptions { Root = root ?? _root, MinimumFreeBytes = 0 }), new LocalMediaFiles(root ?? _root), TimeProvider.System);
 }

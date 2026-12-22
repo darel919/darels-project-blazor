@@ -5,13 +5,13 @@ namespace dpOnDotnet.Processing.Jobs;
 
 public sealed class SourceProbe(IMediaProbe probe, JobStateWriter writer, ILogger<SourceProbe> log)
 {
-    public async Task<ProcessingJob> InspectAsync(ProcessingJob uploaded, CancellationToken ct)
+    public async Task<ProcessingJob> InspectAsync(ProcessingJob uploaded, string sourceFile, CancellationToken ct)
     {
         var probing = await writer.ChangeAsync(uploaded, JobState.Probing,
             job => job with { Stage = "Inspecting file", Error = null, Progress = null }, ct);
         try
         {
-            var source = await probe.ProbeAsync(probing.SourcePath!, ct);
+            var source = await probe.ProbeAsync(sourceFile, ct);
             return await writer.ChangeAsync(probing, JobState.AwaitingOptions,
                 job => job with { Source = source, Stage = "Waiting for options" }, ct);
         }

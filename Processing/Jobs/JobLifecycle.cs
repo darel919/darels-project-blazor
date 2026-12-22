@@ -1,10 +1,12 @@
+using dpOnDotnet.Media;
 using dpOnDotnet.Processing;
 using dpOnDotnet.Projects;
 using dpOnDotnet.Settings;
 
 namespace dpOnDotnet.Processing.Jobs;
 
-public sealed class JobLifecycle(JobStateWriter writer, JobRunRegistry runs, SourceProbe probe, JobWakeSignal wake, IAuditLog audit)
+public sealed class JobLifecycle(JobStateWriter writer, JobRunRegistry runs, SourceProbe probe, JobWakeSignal wake, IMediaStorage storage,
+    IAuditLog audit)
 {
     private static readonly JobState[] PreRunStates =
     [
@@ -44,7 +46,8 @@ public sealed class JobLifecycle(JobStateWriter writer, JobRunRegistry runs, Sou
             throw new ConflictException("Only failed or canceled jobs can be retried.");
         }
 
-        if (job.SourcePath is null || !File.Exists(job.SourcePath))
+        storage.EnsureAvailable();
+        if (job.SourcePath is null || storage.Find(job.SourcePath) is null)
         {
             throw new ConflictException("The uploaded file is not available. Create a new upload.");
         }
@@ -64,8 +67,10 @@ public sealed class JobLifecycle(JobStateWriter writer, JobRunRegistry runs, Sou
 
     private async Task ReinspectAsync(ProcessingJob job, CancellationToken ct)
     {
+        using var source = await storage.CheckoutAsync(job.SourcePath!, ct)
+            ?? throw new ConflictException("The uploaded file is not available. Create a new upload.");
         var uploaded = await writer.ChangeAsync(job, JobState.Uploaded, latest => ResetForRun(latest) with { Source = null }, ct);
-        await probe.InspectAsync(uploaded, ct);
+        await probe.InspectAsync(uploaded, source.Path, ct);
     }
 
     private static ProcessingJob ResetForRun(ProcessingJob job) =>

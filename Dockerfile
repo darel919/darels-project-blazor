@@ -26,7 +26,8 @@ RUN mkdir -p /app/data /app/storage && chown -R app:app /app/data /app/storage
 ENV ASPNETCORE_HTTP_PORTS=8080 \
     Database__Path=/app/data/dp.db \
     DataProtection__KeysPath=/app/data/keys \
-    Storage__Root=/app/storage
+    Storage__Root=/app/storage \
+    Storage__WorkDirectory=/app/data/work
 USER app
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=10s --start-period=20s --retries=3 CMD ["dotnet", "dpOnDotnet.dll", "healthcheck"]

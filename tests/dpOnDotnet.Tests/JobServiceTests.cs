@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.Globalization;
 using dpOnDotnet.Media;
+using Microsoft.Extensions.Options;
 using dpOnDotnet.Processing;
 using dpOnDotnet.Processing.Jobs;
 using dpOnDotnet.Projects;
@@ -55,12 +56,14 @@ public sealed class JobServiceTests : IDisposable
         var received = await _harness.Get<IJobService>()
             .ReceiveAsync(job.Id, new MemoryStream(Content), Actor, CancellationToken.None);
         await store.SaveAsync(received with { State = JobState.Queued }, received.State, CancellationToken.None);
-        _harness.Storage.Writable = false;
+        _harness.Files.Writable = false;
+        _harness.Clock.Advance(TimeSpan.FromMinutes(1));
         var worker = _harness.Get<IEnumerable<IHostedService>>().OfType<JobWorker>().Single();
 
         await worker.StartAsync(CancellationToken.None);
         var whileUnwritable = (await store.FindAsync(job.Id, CancellationToken.None))!.State;
-        _harness.Storage.Writable = true;
+        _harness.Files.Writable = true;
+        _harness.Clock.Advance(TimeSpan.FromMinutes(1));
         _harness.Get<JobWakeSignal>().Notify();
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         while ((await store.FindAsync(job.Id, deadline.Token))!.State == JobState.Queued)
@@ -100,7 +103,7 @@ public sealed class JobServiceTests : IDisposable
     {
         var job = await CreateUploadAsync(Content.Length);
         var partPath = _harness.Storage.UploadPath(job.Id);
-        _harness.Storage.FillsUpAfterCopy = true;
+        _harness.Files.FillsUpAfterCopy = true;
 
         await Assert.ThrowsAsync<StorageUnavailableException>(() => _harness.Get<IJobService>()
             .ReceiveAsync(job.Id, new MemoryStream(Content), Actor, CancellationToken.None));
@@ -177,7 +180,8 @@ public sealed class JobServiceTests : IDisposable
         Assert.Equal(1, ready.AssetVersion);
         var project = await _harness.Get<IProjectStore>().FindAsync(ProjectId, CancellationToken.None);
         Assert.Equal(1, project!.AssetVersion);
-        var digest = await FileDigest.ComputeAsync(ready.SourcePath!, CancellationToken.None);
+        using var original = await _harness.Storage.CheckoutAsync(ready.SourcePath!, CancellationToken.None);
+        var digest = await FileDigest.ComputeAsync(original!.Path, CancellationToken.None);
         Assert.Equal(Content.Length, digest.Bytes);
         Assert.Equal(ready.SourceSha256, digest.Sha256);
         Assert.NotNull(_harness.Get<IMediaStorage>().ResolveAssetFile(ProjectId, 1, "master.m3u8"));
@@ -210,7 +214,9 @@ public sealed class JobServiceTests : IDisposable
             services.AddSingleton<ICategoryStore>(new FakeCategoryStore());
             services.AddSingleton<ISettingsStore>(new FakeSettings());
             services.AddSingleton<IAuditLog>(new FakeAuditLog());
-            Storage = new FakeMediaStorage(root);
+            Directory.CreateDirectory(root);
+            Files = new FillingMediaFiles(root);
+            Storage = new MediaStorage(Options.Create(new StorageOptions { Root = root, MinimumFreeBytes = 0 }), Files, Clock);
             services.AddSingleton<IMediaStorage>(Storage);
             services.AddSingleton<IMediaProbe>(new FakeProbe());
             services.AddSingleton<ICapabilityDetector>(new FakeCapabilities());
@@ -223,7 +229,11 @@ public sealed class JobServiceTests : IDisposable
 
         private ServiceProvider Services { get; }
 
-        public FakeMediaStorage Storage { get; }
+        public IMediaStorage Storage { get; }
+
+        public FillingMediaFiles Files { get; private set; }
+
+        public SteppingClock Clock { get; } = new();
 
         public T Get<T>() where T : notnull => Services.GetRequiredService<T>();
 
@@ -383,53 +393,55 @@ public sealed class JobServiceTests : IDisposable
             throw new NotSupportedException();
     }
 
-    private sealed class FakeMediaStorage(string root) : IMediaStorage
+    private sealed class FillingMediaFiles(string root) : IMediaFiles
     {
-        public bool IsMounted() => true;
-
-        public bool Writable { get; set; } = true;
+        private readonly LocalMediaFiles _files = new(root);
 
         public bool FillsUpAfterCopy { get; set; }
 
-        private bool _full;
+        public bool Writable { get; set; } = true;
 
-        public StorageHealth Check() => new(true, Writable, 1L << 40, 1L << 41, "ok");
+        public string WorkRoot => _files.WorkRoot;
 
-        public void EnsureAvailable()
+        public bool WorkIsOnTheStore => _files.WorkIsOnTheStore;
+
+        public string? Unavailability() => _files.Unavailability();
+
+        public MediaSpace Space() => _files.Space();
+
+        public void VerifyWritable(string directoryKey)
         {
+            if (!Writable)
+            {
+                throw new UnauthorizedAccessException();
+            }
+
+            _files.VerifyWritable(directoryKey);
         }
 
-        public string? ResolveLegacyFile(string fileName) => null;
+        public MediaFile? Find(string key) => _files.Find(key);
 
-        public string? ResolveAssetFile(string projectId, int assetVersion, string relativePath)
-        {
-            var path = Path.Combine(AssetDirectory(projectId, assetVersion), relativePath);
-            return File.Exists(path) ? path : null;
-        }
+        public IReadOnlyList<MediaEntry> List(string directoryKey) => _files.List(directoryKey);
 
-        public string AssetDirectory(string projectId, int assetVersion) =>
-            Path.Combine(root, "dp-assets", projectId, assetVersion.ToString(CultureInfo.InvariantCulture));
+        public Stream OpenRead(MediaFile file) => _files.OpenRead(file);
 
-        public string StagingDirectory(string jobId) => Path.Combine(root, "dp-staging", jobId);
+        public Task<LocalCopy> CheckoutAsync(MediaFile file, CancellationToken ct) => _files.CheckoutAsync(file, ct);
 
-        public string UploadPath(string jobId) =>
-            _full ? throw new StorageUnavailableException("full") : Path.Combine(root, "dp-uploads", jobId + ".part");
+        public Task<LocalCopy> KeepAsync(string localPath, string key, CancellationToken ct) => FillsUpAfterCopy
+            ? throw new StorageUnavailableException("full")
+            : _files.KeepAsync(localPath, key, ct);
 
-        public string OriginalPath(string projectId, string jobId, string extension)
-        {
-            _full = FillsUpAfterCopy;
-            return _full
-                ? throw new StorageUnavailableException("full")
-                : Path.Combine(root, "dp-originals", projectId, jobId + extension);
-        }
+        public Task PublishDirectoryAsync(string localDirectory, string key, CancellationToken ct) =>
+            _files.PublishDirectoryAsync(localDirectory, key, ct);
+    }
 
-        public string ThumbnailPath(string projectId) => Path.Combine(root, "dpThumbnails", projectId + ".jpg");
+    private sealed class SteppingClock : TimeProvider
+    {
+        private long _offset;
 
-        public string? ResolveThumbnail(string projectId) => File.Exists(ThumbnailPath(projectId)) ? ThumbnailPath(projectId) : null;
+        public void Advance(TimeSpan step) => _offset += (long)(step.TotalSeconds * TimestampFrequency);
 
-        public string? ResolveOutro(bool portrait) => null;
-
-        public bool HasLegacyMaster(string projectId) => false;
+        public override long GetTimestamp() => base.GetTimestamp() + _offset;
     }
 
     private sealed class FakeProbe : IMediaProbe

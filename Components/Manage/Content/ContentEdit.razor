@@ -247,8 +247,14 @@ else
     private async Task<IReadOnlyList<DeliveredStream>> ReadStreamsAsync(Project current) =>
         current.AssetVersion is int version
             && MediaStorage.ResolveAssetFile(current.Id, version, OutputValidator.MasterName) is { } master
-                ? DeliveredStreams.Read(await File.ReadAllTextAsync(master, Ct))
+                ? DeliveredStreams.Read(await ReadTextAsync(master))
                 : [];
+
+    private async Task<string> ReadTextAsync(MediaFile file)
+    {
+        using var reader = new StreamReader(MediaStorage.OpenRead(file));
+        return await reader.ReadToEndAsync(Ct);
+    }
 
     private bool IsEditSubmission() =>
         HttpContext.Request.HasFormContentType && HttpContext.Request.Form.ContainsKey("Form.Version");

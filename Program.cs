@@ -43,6 +43,8 @@ if (importing)
     return await ImportCommand.RunAsync(args[1..], app.Services, app.Lifetime.ApplicationStopping);
 }
 
+await app.Services.ImportOnFirstStartAsync(app.Configuration, app.Lifetime.ApplicationStopping);
+
 app.UseDarelPipeline();
 app.MapStaticAssets();
 app.MapDarelAuth();

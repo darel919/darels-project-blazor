@@ -32,9 +32,10 @@ Project descriptions render Markdown through Markdig 1.8.0, the one dependency a
 
 ## Storage and deployment
 
-- VM-local volume `appdata` holds the database and keys. Media is an NFS volume mounted at `/app/storage` (`compose.nfs.yaml`).
-- Setup and user actions are in `deployment.md`. Set `PUBLIC_ORIGIN`, the Rauthy client values, the superadmin subject, the NFS server and export, and the proxy network.
-- The NFS mount has not been tested against TrueNAS.
+- VM-local volume `dp-data` holds the database, keys and encoding scratch space. Media stays on TrueNAS; the app reads and writes it over SMB (`setup.md`), at your request replacing the PRD's NFS volume.
+- SMB support uses SMBLibrary 1.5.8.1 (LGPL-3.0-or-later), a second added dependency.
+- Setup and user actions are in `deployment.md`. Set `PublicOrigin`, the Rauthy client values, the superadmin subject, the SMB server, share, folder and user, and the proxy network.
+- SMB was tested against Samba in Docker, not against TrueNAS.
 
 ## Verification run
 
@@ -42,7 +43,7 @@ Environment: arm64 Mac, Docker Desktop, `mcr.microsoft.com/dotnet/sdk:11.0`. Tes
 
 ```bash
 docker run --rm -v "$PWD":/src -w /src mcr.microsoft.com/dotnet/sdk:11.0 sh -c 'apt-get update && apt-get install -y ffmpeg && dotnet test --artifacts-path /tmp/artifacts'
-docker compose up -d --build
+docker build -t darels-project .
 ```
 
 | Check | Result |
@@ -60,7 +61,7 @@ docker compose up -d --build
 ## Not verified
 
 - Apple HLS conformance. `mediastreamvalidator` and `hlsreport` were not available, so conformance is not claimed.
-- TrueNAS NFS mount, mount loss on the real VM, Dokploy routing and real Rauthy sign-in.
+- The real TrueNAS share (sign-in, permissions, speed, outage), Dokploy routing and real Rauthy sign-in.
 - Benchmark on the x86 VM, segment serving and memory under conversion. No performance thresholds are set until there is a VM baseline.
 - HDR output and HDR10+ detection against real HDR media. AC-3 passthrough to an AV receiver.
 - Dark mode and keyboard use on every page.

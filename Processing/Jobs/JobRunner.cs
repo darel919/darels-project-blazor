@@ -1,3 +1,4 @@
+using dpOnDotnet.Media;
 using dpOnDotnet.Processing;
 using dpOnDotnet.Settings;
 using Microsoft.Extensions.Logging;
@@ -85,7 +86,7 @@ public sealed class JobRunner(JobPipeline pipeline, JobStateWriter writer, IJobS
 
     private static string Describe(Exception exception) => exception switch
     {
-        JobFailure or PlanException => exception.Message,
+        JobFailure or PlanException or StorageUnavailableException => exception.Message,
         UnsupportedMediaException => UnsupportedMessage,
         _ => GenericFailureMessage,
     };

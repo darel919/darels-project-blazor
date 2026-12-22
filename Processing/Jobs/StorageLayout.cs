@@ -36,27 +36,6 @@ public sealed class StorageLayout(IMediaStorage storage)
         return SameLocation(storage.StagingDirectory(jobId), directoryPath) ? jobId : null;
     }
 
-    public IReadOnlyList<(int Version, string Directory)> PublishedVersions(string projectId)
-    {
-        var root = Parent(storage.AssetDirectory(projectId, 1));
-        if (!Directory.Exists(root))
-        {
-            return [];
-        }
-
-        var versions = new List<(int, string)>();
-        foreach (var directory in Directory.GetDirectories(root))
-        {
-            if (int.TryParse(Path.GetFileName(directory), out var version) && version > 0
-                && SameLocation(storage.AssetDirectory(projectId, version), directory))
-            {
-                versions.Add((version, directory));
-            }
-        }
-
-        return versions;
-    }
-
     private static string Parent(string path) =>
         Path.GetDirectoryName(path) ?? throw new InvalidOperationException("The media storage layout is invalid.");
 

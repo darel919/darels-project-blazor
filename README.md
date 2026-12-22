@@ -4,6 +4,8 @@ dpOnDotnet is the ASP.NET Core (Razor, static server rendering) version of the d
 
 The app replaces the earlier Blazor app, the Next.js front end, and the Elysia and PocketBase backend. HLSConverter's processing steps now run inside the app through FFmpeg. [docs/migration-matrix.md](docs/migration-matrix.md) lists every migrated behaviour, its new location, and how it was verified.
 
+**Deploying?** Start with [docs/setup.md](docs/setup.md): the environment variables, Rauthy client, SMB share and first run.
+
 ## Requirements
 
 - .NET 11 SDK (the project targets `net11.0`; `global.json` does not pin a version)
@@ -40,7 +42,7 @@ docker run --rm -v "$PWD":/src -w /src mcr.microsoft.com/dotnet/sdk:11.0 dotnet 
 
 The test runner is Microsoft.Testing.Platform, set in `global.json`. The build writes `bin/` and `obj/` into the repository, which Git ignores.
 
-Status: 54 of 54 tests pass.
+The encode tests need FFmpeg in the container and skip without it. Current results are in [docs/completion-report.md](docs/completion-report.md).
 
 ## Configuration
 
@@ -52,6 +54,7 @@ These keys are defined in the code:
 | --- | --- | --- |
 | `PublicOrigin` | None in `appsettings.json`. Required in `Production`: startup fails if it is empty. Other environments use `http://localhost:8080`; `appsettings.Development.json` sets `http://localhost:5124` | Public origin used for canonical URLs, the sitemap, and the sign-in callback. Must be a plain `http` or `https` origin with no path, query, or user info. A trailing slash is accepted and dropped. |
 | `Database:Path` | `.data/dp.db` | SQLite file. Resolved from the working directory. |
+| `Smb:Server` | empty | Set it, with `Smb:Share`, `Smb:User` and `Smb:Password`, to keep media on an SMB share instead of `Storage:Root`. |
 | `Storage:Root` | `.data/media` | Media root. When it is missing, the app still starts, storage reports not ready, and media endpoints return 503. Resolved from the content root. |
 | `Storage:SentinelFile` | empty | Relative path of a file that must exist under the media root for storage to count as available. Empty disables the check. Use it to detect an unmounted share. |
 | `Storage:MinimumFreeBytes` | 2 GiB | Storage is reported as not ready when free space falls below this value. |
@@ -83,5 +86,5 @@ The `Auth` section also takes `Scopes` (default `openid profile email`), `RoleCl
 ## Documentation
 
 - [docs/auth.md](docs/auth.md): sign-in, access rules, and Rauthy configuration.
-- [docs/deployment.md](docs/deployment.md): Docker image, environment variables, Compose, and the TrueNAS NFS setup.
+- [docs/deployment.md](docs/deployment.md): Docker image, environment variables, running the container, and the TrueNAS SMB setup.
 - [docs/migration-matrix.md](docs/migration-matrix.md): what moved from the old system, where it lives now, and how it was verified.
