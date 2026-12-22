@@ -1,0 +1,337 @@
+.site-header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    display: grid;
+    grid-template-columns: minmax(max-content, 1fr) minmax(0, 468px) minmax(max-content, 1fr);
+    align-items: center;
+    column-gap: 16px;
+    height: 48px;
+    padding: 0 12px 0 16px;
+    background: var(--brand);
+    color: var(--on-brand);
+}
+
+.site-header > * {
+    min-width: 0;
+}
+
+.site-header :focus-visible {
+    outline-color: var(--on-brand);
+}
+
+.brand {
+    display: inline-flex;
+    justify-self: start;
+    align-items: center;
+    gap: 12px;
+    color: var(--on-brand);
+    font-family: var(--font-display);
+    font-size: 1rem;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.brand img {
+    box-sizing: content-box;
+    width: 24px;
+    height: 24px;
+    padding: 2px;
+    border-radius: var(--radius-control);
+    background: #ffffff;
+}
+
+.account {
+    justify-self: end;
+}
+
+.account-button,
+.account-signin {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    min-width: 40px;
+    justify-content: center;
+    padding: 0 4px;
+    border: 0;
+    border-radius: var(--radius-control);
+    background: transparent;
+    color: var(--on-brand);
+    font: inherit;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.account-button:hover,
+.account-signin:hover {
+    background: var(--brand-hover);
+}
+
+.persona {
+    display: inline-grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: #ffffff;
+    color: #0c3b5e;
+    font-size: 0.8125rem;
+    font-weight: 600;
+}
+
+.persona.is-large {
+    width: 64px;
+    height: 64px;
+    background: var(--brand);
+    color: var(--on-brand);
+    font-size: 1.25rem;
+}
+
+.persona.is-anonymous::before {
+    content: "";
+    width: 20px;
+    height: 20px;
+    background: currentColor;
+    mask: url("/icons/fluent/person.svg") center / contain no-repeat;
+}
+
+.account-card {
+    position: fixed;
+    inset: 52px 8px auto auto;
+    width: min(320px, calc(100vw - 16px));
+    margin: 0;
+    padding: 24px 16px 16px;
+    border: 1px solid var(--stroke-2);
+    border-radius: var(--radius-card);
+    background: var(--bg-surface);
+    color: var(--fg-1);
+    box-shadow: var(--shadow-flyout);
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.account-card :focus-visible {
+    outline-color: var(--focus);
+}
+
+.account-name {
+    margin: 12px 0 0;
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.account-email {
+    margin: 2px 0 0;
+    color: var(--fg-3);
+}
+
+.account-card form {
+    margin-top: 16px;
+}
+
+.search-field {
+    position: relative;
+    display: flex;
+    align-items: center;
+    color: var(--fg-1);
+}
+
+.search-field input[type="search"] {
+    width: 100%;
+    padding-inline-start: 36px;
+    border-color: transparent;
+    background: var(--bg-surface);
+}
+
+.search-field .search-button {
+    position: absolute;
+    inset-inline-start: 2px;
+    width: 32px;
+    min-height: calc(var(--control-height) - 4px);
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--fg-3);
+}
+
+.search-field .search-button:is(:hover, :active) {
+    background: var(--bg-hover);
+    color: var(--brand-fg);
+}
+
+.site-header .search-button:focus-visible {
+    outline-color: var(--focus);
+}
+
+.search-button::before {
+    content: "";
+    width: 18px;
+    height: 18px;
+    background: currentColor;
+    mask: url("/icons/fluent/search.svg") center / contain no-repeat;
+}
+
+.search-suggestions {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    z-index: 20;
+    margin: 4px 0 0;
+    padding: 4px;
+    list-style: none;
+    background: var(--bg-surface);
+    border: 1px solid var(--stroke-2);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-flyout);
+}
+
+.search-suggestions li {
+    padding: 6px 8px;
+    border-radius: var(--radius-control);
+    cursor: pointer;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.search-suggestions li[aria-selected="true"],
+.search-suggestions li:hover {
+    background: var(--bg-hover);
+}
+
+.app-body {
+    display: grid;
+    grid-template-columns: 68px minmax(0, 1fr);
+    align-items: start;
+}
+
+.app-content {
+    min-width: 0;
+}
+
+.app-rail {
+    position: sticky;
+    top: 48px;
+    z-index: 5;
+    box-sizing: border-box;
+    height: calc(100dvh - 48px);
+    overflow-y: auto;
+    background: var(--bg-subtle);
+    border-inline-end: 1px solid var(--stroke-2);
+}
+
+.app-rail ul {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 4px 0;
+    list-style: none;
+}
+
+.app-rail a {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-height: 56px;
+    color: var(--fg-3);
+    font-size: 0.6875rem;
+    text-decoration: none;
+}
+
+.app-rail a::before {
+    content: "";
+    width: 22px;
+    height: 22px;
+    background: currentColor;
+    mask: var(--icon) center / contain no-repeat;
+}
+
+.app-rail a:hover {
+    background: var(--bg-hover);
+    color: var(--fg-1);
+}
+
+.app-rail a:focus-visible {
+    outline-offset: -3px;
+}
+
+.app-rail a[aria-current="page"] {
+    color: var(--brand-fg);
+    font-weight: 600;
+}
+
+.app-rail a[aria-current="page"]::after {
+    content: "";
+    position: absolute;
+    inset: 12px auto 12px 0;
+    width: 3px;
+    border-radius: 2px;
+    background: var(--brand-fg);
+}
+
+.rail-home {
+    --icon: url("/icons/fluent/home.svg");
+}
+
+.rail-categories {
+    --icon: url("/icons/fluent/folder.svg");
+}
+
+.rail-about {
+    --icon: url("/icons/fluent/info.svg");
+}
+
+.rail-manage {
+    --icon: url("/icons/fluent/video_clip.svg");
+}
+
+.rail-admin {
+    --icon: url("/icons/fluent/shield.svg");
+}
+
+@media (max-width: 640px) {
+    .site-header {
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        column-gap: 8px;
+        padding: 0 8px;
+    }
+
+    .brand-name,
+    .account-signin-label {
+        display: none;
+    }
+
+    .app-body {
+        grid-template-columns: minmax(0, 1fr);
+        padding-bottom: 56px;
+    }
+
+    .app-rail {
+        position: fixed;
+        inset: auto 0 0 0;
+        height: 56px;
+        overflow: visible;
+        border-inline-end: 0;
+        border-top: 1px solid var(--stroke-2);
+    }
+
+    .app-rail ul {
+        flex-direction: row;
+        padding: 0;
+    }
+
+    .app-rail li {
+        flex: 1;
+    }
+
+    .app-rail a[aria-current="page"]::after {
+        inset: 0 16px auto;
+        width: auto;
+        height: 3px;
+    }
+}

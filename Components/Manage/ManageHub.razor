@@ -1,0 +1,62 @@
+@page "/manage"
+@attribute [Authorize(Policy = Policies.Author)]
+@using Microsoft.AspNetCore.Authorization
+@using dpOnDotnet.Auth
+@using dpOnDotnet.Components.Manage.Content
+@using dpOnDotnet.Components.Manage.Shared
+@using dpOnDotnet.Processing
+@using dpOnDotnet.Projects
+
+@inject IProjectStore ProjectStore
+@inject ICategoryStore CategoryStore
+@inject IJobStore JobStore
+
+<ManageHead />
+<PageTitle>Manage · darel's Projects</PageTitle>
+<ManageNav Current="hub" />
+
+<div class="manage-page">
+    <div class="page-header">
+        <h1>Overview</h1>
+        <a class="button primary upload-action" href="/manage/content/upload">Upload</a>
+    </div>
+
+    <ul class="stat-tiles">
+        <li><a href="/manage/content"><span>All videos</span><strong>@summary.Total</strong></a></li>
+        <li><a href="/manage/content?status=public"><span>Public</span><strong>@summary.Public</strong></a></li>
+        <li><a href="/manage/content?status=hidden"><span>Hidden</span><strong>@summary.Hidden</strong></a></li>
+        <li><a href="/manage/content?status=archived"><span>Archived</span><strong>@summary.Archived</strong></a></li>
+    </ul>
+
+    <div class="page-header">
+        <h2>Recent content</h2>
+        <a href="/manage/content">See all</a>
+    </div>
+
+    @if (recent.Count == 0)
+    {
+        <p class="empty-state">No videos yet. Upload the first one.</p>
+    }
+    else
+    {
+        <ContentTable Rows="recent" />
+    }
+</div>
+
+@code {
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    private const int RecentCount = 5;
+
+    private ContentSummary summary = new(0, 0, 0, 0);
+    private IReadOnlyList<ContentRow> recent = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        var ct = HttpContext.RequestAborted;
+        summary = await ContentSummary.LoadAsync(ProjectStore, CategoryStore, ct);
+        var page = await ContentListing.LoadAsync(null, ContentStatus.All, 1, ProjectStore, CategoryStore, JobStore, ct);
+        recent = page.Items.Take(RecentCount).ToList();
+    }
+}

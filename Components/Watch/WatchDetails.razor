@@ -1,0 +1,49 @@
+<section class="watch-details">
+    <h1>@Project.Title</h1>
+    <p class="watch-meta">
+        <time datetime="@Project.CreatedAt.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">Recorded @Recorded</time>
+        <span aria-hidden="true">·</span>
+        <span>@ViewCount.Label(Project.TotalViews)</span>
+    </p>
+    @if (Categories.Count > 0)
+    {
+        <ul class="category-links" aria-label="Categories">
+            @foreach (var category in Categories)
+            {
+                <li><a href="/category?id=@Uri.EscapeDataString(category.Id)">@category.Title</a></li>
+            }
+        </ul>
+    }
+    <div class="watch-actions">
+        <button class="button" type="button"
+                data-share
+                data-share-title="@Project.Title"
+                data-share-text="@ShareText"
+                data-share-url="@ShareUrl">Share</button>
+        <span class="share-status" role="status" data-share-status></span>
+        @if (ProblemHref is not null)
+        {
+            <a class="button" href="@ProblemHref" target="_blank" rel="noopener">I have problem playing</a>
+        }
+    </div>
+    @if (!string.IsNullOrWhiteSpace(Project.Description))
+    {
+        <div class="watch-description">@DescriptionText.Html(Project.Description)</div>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public Project Project { get; set; } = default!;
+
+    [Parameter, EditorRequired] public IReadOnlyList<Category> Categories { get; set; } = [];
+
+    [Parameter, EditorRequired] public string ShareUrl { get; set; } = "";
+
+    private string Recorded => Project.CreatedAt.ToString("d MMMM yyyy", CultureInfo.InvariantCulture);
+
+    private string ShareText => $"Watch {Project.Title} on darel's Projects!";
+
+    private string? ProblemHref => string.IsNullOrWhiteSpace(Project.YouTubeId)
+        ? null
+        : "https://www.youtube.com/watch?v=" + Uri.EscapeDataString(Project.YouTubeId);
+}

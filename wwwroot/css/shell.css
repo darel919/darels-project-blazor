@@ -1,0 +1,44 @@
+.manage-nav ul,
+.admin-nav {
+    display: flex;
+    gap: 4px;
+    margin: 0 0 20px;
+    padding: 0;
+    overflow-x: auto;
+    list-style: none;
+    border-bottom: 1px solid var(--stroke-2);
+    scrollbar-width: none;
+}
+
+:is(.manage-nav, .admin-nav) a {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-height: max(40px, var(--control-height));
+    padding: 0 10px;
+    color: var(--fg-2);
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+:is(.manage-nav, .admin-nav) a:hover {
+    color: var(--fg-1);
+}
+
+:is(.manage-nav, .admin-nav) a:focus-visible {
+    outline-offset: -3px;
+}
+
+:is(.manage-nav a[aria-current="page"], .admin-nav a.active) {
+    color: var(--fg-1);
+    font-weight: 600;
+}
+
+:is(.manage-nav a[aria-current="page"], .admin-nav a.active)::after {
+    content: "";
+    position: absolute;
+    inset: auto 10px 0;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--brand-fg);
+}

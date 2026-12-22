@@ -1,0 +1,21 @@
+@inherits LayoutComponentBase
+@layout dpOnDotnet.Components.Layout.MainLayout
+
+<HeadContent>
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="stylesheet" href="css/content.css" />
+    <link rel="stylesheet" href="css/admin.css" />
+    <script src="js/admin.js" defer></script>
+</HeadContent>
+
+<div class="admin">
+    <nav class="admin-nav" aria-label="Superadmin sections">
+        <NavLink href="/admin" Match="NavLinkMatch.All">Encoding</NavLink>
+        <NavLink href="/admin/jobs">Jobs</NavLink>
+        <NavLink href="/admin/audit">Audit</NavLink>
+        <NavLink href="/admin/status">Status</NavLink>
+    </nav>
+    <div class="admin-main">
+        @Body
+    </div>
+</div>

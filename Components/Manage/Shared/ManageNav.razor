@@ -1,0 +1,25 @@
+<nav class="manage-nav" aria-label="Manage sections">
+    <ul>
+        @foreach (var item in Items)
+        {
+            <li>
+                <a href="@item.Href" aria-current="@CurrentFor(item.Key)">@item.Label</a>
+            </li>
+        }
+    </ul>
+</nav>
+
+@code {
+    [Parameter]
+    public string Current { get; set; } = "";
+
+    private static readonly (string Key, string Href, string Label)[] Items =
+    [
+        ("hub", "/manage", "Overview"),
+        ("content", "/manage/content", "Content"),
+        ("upload", "/manage/content/upload", "Upload"),
+        ("categories", "/manage/categories", "Categories"),
+    ];
+
+    private string? CurrentFor(string key) => key == Current ? "page" : null;
+}

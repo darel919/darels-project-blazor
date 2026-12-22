@@ -1,0 +1,216 @@
+@page "/manage/categories"
+@attribute [Authorize(Policy = Policies.Author)]
+@using Microsoft.AspNetCore.Authorization
+@using dpOnDotnet.Auth
+@using dpOnDotnet.Components.Manage.Shared
+@using dpOnDotnet.Projects
+@using dpOnDotnet.Settings
+
+@inject ICategoryStore CategoryStore
+@inject IAuditLog AuditLog
+@inject NavigationManager Navigation
+
+<ManageHead />
+<PageTitle>Categories · Manage</PageTitle>
+<ManageNav Current="categories" />
+
+<div class="manage-page">
+    <div class="page-header">
+        <h1>Categories</h1>
+        <a class="button primary" href="/manage/categories?new=1">New category</a>
+    </div>
+
+    @if (NoticeText is not null)
+    {
+        <p class="notice" role="status">@NoticeText</p>
+    }
+    @if (errorMessage is not null)
+    {
+        <div class="alert" role="alert" tabindex="-1" data-focus-on-load>@errorMessage</div>
+    }
+
+    @if (pendingDelete is not null)
+    {
+        <section class="panel danger" aria-labelledby="delete-heading">
+            <h2 id="delete-heading">Delete category "@pendingDelete.Title"</h2>
+            <p>Only the category is removed. Projects in it are <strong>not deleted</strong>; they simply lose this category.</p>
+            <EditForm Model="@DeleteForm" FormName="category-delete" method="post" OnValidSubmit="DeleteAsync" Context="deleteContext" class="manage-form">
+                <DataAnnotationsValidator />
+                <input type="hidden" name="DeleteForm.Id" value="@pendingDelete.Id" />
+                <input type="hidden" name="DeleteForm.Version" value="@pendingDelete.Version" />
+                <label class="check">
+                    <InputCheckbox @bind-Value="DeleteForm.Confirm" />
+                    I understand that projects are not deleted.
+                </label>
+                <ValidationMessage For="@(() => DeleteForm.Confirm)" class="field-error" />
+                <div class="actions">
+                    <button type="submit" class="button danger">Delete category</button>
+                    <a href="/manage/categories">Keep category</a>
+                </div>
+            </EditForm>
+        </section>
+    }
+
+    @if (New is not null)
+    {
+        <section class="panel" aria-labelledby="create-heading">
+            <h2 id="create-heading">New category</h2>
+            <EditForm Model="@CreateForm" FormName="category-create" method="post" OnValidSubmit="CreateAsync" Context="createContext" class="manage-form">
+                <DataAnnotationsValidator />
+                <div class="field">
+                    <label for="create-title">Title</label>
+                    <InputText id="create-title" autofocus @bind-Value="CreateForm.Title" />
+                    <ValidationMessage For="@(() => CreateForm.Title)" class="field-error" />
+                </div>
+                <div class="field">
+                    <label for="create-description">Description</label>
+                    <InputTextArea id="create-description" rows="3" @bind-Value="CreateForm.Description" />
+                    <ValidationMessage For="@(() => CreateForm.Description)" class="field-error" />
+                </div>
+                <label class="check">
+                    <InputCheckbox @bind-Value="CreateForm.IsHidden" />
+                    Hidden from public pages
+                </label>
+                <label class="check">
+                    <InputCheckbox @bind-Value="CreateForm.IsExclusive" />
+                    Exclusive: watch recommendations only show videos from this category
+                </label>
+                <div class="actions">
+                    <button type="submit" class="button primary">Create category</button>
+                    <a href="/manage/categories">Cancel</a>
+                </div>
+            </EditForm>
+        </section>
+    }
+
+    @if (categories.Count == 0)
+    {
+        <p>No categories yet.</p>
+    }
+    else
+    {
+        <EditForm Model="@OrderForm" FormName="category-order" method="post" OnValidSubmit="MoveAsync" Context="orderContext">
+            <CategoryTable Categories="@categories" />
+        </EditForm>
+    }
+</div>
+
+@code {
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    [SupplyParameterFromQuery(Name = "notice")]
+    public string? Notice { get; set; }
+
+    [SupplyParameterFromQuery(Name = "new")]
+    public string? New { get; set; }
+
+    [SupplyParameterFromQuery(Name = "delete")]
+    public string? DeleteId { get; set; }
+
+    [SupplyParameterFromForm(FormName = "category-create")]
+    public CategoryFormModel CreateForm
+    {
+        get => createFormValue ??= new();
+        set => createFormValue = value;
+    }
+
+    private CategoryFormModel? createFormValue;
+
+    [SupplyParameterFromForm(FormName = "category-order")]
+    public CategoryOrderModel OrderForm
+    {
+        get => orderFormValue ??= new();
+        set => orderFormValue = value;
+    }
+
+    private CategoryOrderModel? orderFormValue;
+
+    [SupplyParameterFromForm(FormName = "category-delete")]
+    public CategoryDeleteModel DeleteForm
+    {
+        get => deleteFormValue ??= new();
+        set => deleteFormValue = value;
+    }
+
+    private CategoryDeleteModel? deleteFormValue;
+
+    private IReadOnlyList<Category> categories = [];
+    private Category? pendingDelete;
+    private string? errorMessage;
+
+    private CancellationToken Ct => HttpContext.RequestAborted;
+
+    private string? NoticeText => Notice switch
+    {
+        "created" => "Category created.",
+        "saved" => "Category saved.",
+        "deleted" => "Category deleted. Its projects were not deleted.",
+        _ => null,
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        categories = await CategoryStore.ListAsync(true, Ct);
+        pendingDelete = categories.FirstOrDefault(category => category.Id == DeleteId);
+    }
+
+    private async Task CreateAsync(EditContext context)
+    {
+        var title = CreateForm.Title.Trim();
+        if (CategoryArrangement.IsDuplicateTitle(categories, title, null))
+        {
+            errorMessage = "A category with this title already exists.";
+            return;
+        }
+
+        var now = DateTimeOffset.UtcNow;
+        var category = new Category
+        {
+            Id = Guid.NewGuid().ToString("N"),
+            Title = title,
+            Description = CreateForm.Description.Trim(),
+            IsHidden = CreateForm.IsHidden,
+            IsExclusive = CreateForm.IsExclusive,
+            SortOrder = CategoryArrangement.NextSortOrder(categories),
+            CreatedAt = now,
+            UpdatedAt = now,
+        };
+        await CategoryStore.CreateAsync(category, Ct);
+        await AuditLog.WriteAsync(HttpContext.User.Actor(), "category.create", category.Id, "succeeded", title, Ct);
+        Navigation.NavigateTo("/manage/categories?notice=created", forceLoad: true);
+    }
+
+    private async Task MoveAsync(EditContext context)
+    {
+        if (!CategoryArrangement.TryParseCommand(OrderForm.Command, out var offset, out var categoryId))
+        {
+            errorMessage = "That move is not valid. Reload the page and try again.";
+            return;
+        }
+
+        if (await CategoryArrangement.MoveAsync(CategoryStore, categoryId, offset, Ct))
+        {
+            await AuditLog.WriteAsync(HttpContext.User.Actor(), "category.reorder", categoryId, "succeeded", offset < 0 ? "up" : "down", Ct);
+        }
+
+        Navigation.NavigateTo("/manage/categories", forceLoad: true);
+    }
+
+    private async Task DeleteAsync(EditContext context)
+    {
+        try
+        {
+            await CategoryStore.DeleteAsync(DeleteForm.Id, DeleteForm.Version, Ct);
+        }
+        catch (ConflictException)
+        {
+            await AuditLog.WriteAsync(HttpContext.User.Actor(), "category.delete", DeleteForm.Id, "conflict", null, Ct);
+            errorMessage = "This category changed after you opened the page. Reload it and try again.";
+            return;
+        }
+
+        await AuditLog.WriteAsync(HttpContext.User.Actor(), "category.delete", DeleteForm.Id, "succeeded", null, Ct);
+        Navigation.NavigateTo("/manage/categories?notice=deleted", forceLoad: true);
+    }
+}

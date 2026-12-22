@@ -1,0 +1,22 @@
+services:
+  app:
+    build: .
+    image: darels-project:local
+    restart: unless-stopped
+    mem_limit: ${APP_MEMORY_LIMIT:-4g}
+    cpus: ${APP_CPUS:-0}
+    ports:
+      - "127.0.0.1:${APP_PORT:-8080}:8080"
+    environment:
+      PublicOrigin: ${PUBLIC_ORIGIN:?set PUBLIC_ORIGIN, for example http://localhost:8080}
+      Auth__Authority: ${OIDC_AUTHORITY:-}
+      Auth__ClientId: ${OIDC_CLIENT_ID:-}
+      Auth__ClientSecret: ${OIDC_CLIENT_SECRET:-}
+      Auth__SuperAdminSubjects__0: ${SUPERADMIN_SUBJECT:-}
+    volumes:
+      - appdata:/app/data
+      - media:/app/storage
+    stop_grace_period: 45s
+volumes:
+  appdata:
+  media:

@@ -1,27 +1,4 @@
-﻿@page "/Error"
-@using System.Diagnostics
+@page "/Error"
 
-<PageTitle>Error</PageTitle>
-
-<h1 class="text-danger">Oops. Sorry about that!</h1>
-<h4 class="text-danger">An error occurred while processing your request.</h4>
-
-@if (ShowRequestId)
-{
-    <p>
-        <strong>Request ID:</strong> <code>@RequestId</code>
-    </p>
-}
-
-<NavLink href="/"><h1>Back to Home</h1></NavLink>
-
-@code{
-    [CascadingParameter]
-    private HttpContext? HttpContext { get; set; }
-
-    private string? RequestId { get; set; }
-    private bool ShowRequestId => !string.IsNullOrEmpty(RequestId);
-
-    protected override void OnInitialized() =>
-        RequestId = Activity.Current?.Id ?? HttpContext?.TraceIdentifier;
-}
+<PageMeta Title="Error · darel's Projects" Description="An unexpected error occurred while processing your request." Robots="noindex,nofollow" />
+<StatusPage Heading="Something went wrong" Message="An unexpected error occurred while processing your request." />

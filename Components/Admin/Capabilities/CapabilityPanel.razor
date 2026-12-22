@@ -1,0 +1,38 @@
+@if (Probe.Capabilities is { } capabilities)
+{
+    var lines = CapabilityReport.Build(capabilities);
+    <section class="card" aria-labelledby="ffmpeg-heading">
+        <h2 id="ffmpeg-heading">FFmpeg capabilities</h2>
+        <dl class="facts">
+            <dt>ffmpeg</dt>
+            <dd>@capabilities.FfmpegVersion</dd>
+            <dt>ffprobe</dt>
+            <dd>@capabilities.FfprobeVersion</dd>
+            <dt>Encoders detected</dt>
+            <dd>@capabilities.Encoders.Count</dd>
+            <dt>Filters detected</dt>
+            <dd>@capabilities.Filters.Count</dd>
+        </dl>
+        <ul class="capability-list">
+            @foreach (var line in lines)
+            {
+                <li class="capability">
+                    <span>@line.Feature</span>
+                    <span class="badge @(line.Check.Supported ? "ok" : "off")">@(line.Check.Supported ? "Available" : "Unavailable")</span>
+                    <span class="help">@line.Check.Reason</span>
+                </li>
+            }
+        </ul>
+    </section>
+}
+else
+{
+    <StatusNotice Kind="error">
+        <p>FFmpeg capabilities are unavailable. @Probe.Failure</p>
+        <p>Presets can still be edited. HEVC, AV1, HDR and AC-3 cannot be verified, so enabling them is blocked until FFmpeg is detected.</p>
+    </StatusNotice>
+}
+
+@code {
+    [Parameter] public CapabilityProbeResult Probe { get; set; } = default!;
+}

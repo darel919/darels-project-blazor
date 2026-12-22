@@ -1,0 +1,89 @@
+@page "/manage/content/upload"
+@attribute [Authorize(Policy = Policies.Author)]
+@using Microsoft.AspNetCore.Authorization
+@using dpOnDotnet.Auth
+@using dpOnDotnet.Components.Manage.Shared
+@using dpOnDotnet.Processing
+@using dpOnDotnet.Projects
+
+@inject ICategoryStore CategoryStore
+@inject IProjectStore ProjectStore
+@inject IJobStore JobStore
+
+<ManageHead>
+    <link rel="stylesheet" href="/css/upload.css" />
+    <script type="module" src="/js/upload/main.js"></script>
+</ManageHead>
+<PageTitle>Upload video · Manage</PageTitle>
+<ManageNav Current="upload" />
+
+<div id="upload-page" class="manage-page upload" data-job-id="@JobId" data-stage="@(JobId is null ? "pick" : "details")">
+    <header class="upload-header">
+        <h1>Upload video</h1>
+        <ol class="steps" aria-label="Upload progress">
+            <li data-step="pick">Choose</li>
+            <li data-step="details">Details</li>
+            <li data-step="process">Process</li>
+            <li data-step="done">Publish</li>
+        </ol>
+    </header>
+    <noscript>
+        <p class="alert">This page needs JavaScript to upload and process a video.</p>
+    </noscript>
+    <div id="page-error" class="alert" role="alert" tabindex="-1" hidden></div>
+    <AntiforgeryToken />
+
+    <label id="dropzone" class="dropzone">
+        <input id="file" class="visually-hidden" type="file" accept=".mp4,.m4v,.mov,.mkv,.webm,.avi,.wmv,.flv,.mpeg,.mpg,.ts,.m2ts" />
+        <span class="dropzone-icon" aria-hidden="true"></span>
+        <span class="dropzone-title">Drag and drop a video</span>
+        <span class="muted">MP4, MOV, MKV, WebM and other common video files. It stays private until you publish it.</span>
+        <span class="button primary">Choose video</span>
+    </label>
+
+    <div class="workspace">
+        <div class="workspace-main">
+            <UploadDetailsForm Categories="categories" Project="draft" />
+            <div id="job-choices" class="choices" hidden></div>
+            <UploadStatusPanels />
+        </div>
+        <aside class="card media-card" aria-label="Selected video">
+            <div class="media-frame">
+                <video id="preview" muted playsinline controls hidden aria-label="Local preview of the selected file"></video>
+                <img id="poster" alt="" hidden />
+            </div>
+            <p id="file-name" class="media-name"></p>
+            <p id="file-info" class="muted"></p>
+            <div class="transfer">
+                <p id="transfer-label" class="transfer-label" role="status" aria-live="polite"></p>
+                <progress id="transfer-progress" max="100" aria-labelledby="transfer-label"></progress>
+                <p id="transfer-detail" class="muted"></p>
+            </div>
+            <button id="job-cancel" type="button" class="button secondary" hidden>Cancel upload</button>
+        </aside>
+    </div>
+
+    <footer class="command-bar">
+        <p id="command-status" class="muted" role="status"></p>
+        <button id="start" type="button" class="button primary" disabled>Start processing</button>
+    </footer>
+</div>
+
+@code {
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    [SupplyParameterFromQuery(Name = "job")]
+    public string? JobId { get; set; }
+
+    private IReadOnlyList<Category> categories = [];
+    private Project? draft;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var ct = HttpContext.RequestAborted;
+        categories = await CategoryStore.ListAsync(true, ct);
+        var job = JobId is null ? null : await JobStore.FindAsync(JobId, ct);
+        draft = job is null ? null : await ProjectStore.FindAsync(job.ProjectId, ct);
+    }
+}

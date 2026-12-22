@@ -1,0 +1,151 @@
+<section class="card" aria-labelledby="codecs-heading">
+    <h2 id="codecs-heading">Codecs and HDR</h2>
+    <div class="field">
+        <label class="check">
+            <InputCheckbox @bind-Value="Form.EnableHevc" disabled="@IsGated(Hevc, Form.EnableHevc)" aria-describedby="hevc-help" />
+            Allow HEVC (H.265) outputs
+        </label>
+        <p id="hevc-help" class="help">Uses libx265; the H.264 fallback is always produced with it. @StatusText(Hevc)</p>
+    </div>
+    <div class="field">
+        <label class="check">
+            <InputCheckbox @bind-Value="Form.EnableAv1" disabled="@IsGated(Av1, Form.EnableAv1)" aria-describedby="av1-help" />
+            Allow AV1 outputs
+        </label>
+        <p id="av1-help" class="help">Experimental and CPU-heavy. Needs libsvtav1, libaom-av1 or librav1e; the H.264 fallback is always produced with it. @StatusText(Av1)</p>
+    </div>
+    <div class="field">
+        <label class="check">
+            <InputCheckbox @bind-Value="Form.EnableHdr" disabled="@IsGated(Hdr, Form.EnableHdr)" aria-describedby="hdr-help" />
+            Allow HDR10 outputs for verified HDR sources
+        </label>
+        <p id="hdr-help" class="help">Needs libx265 for HDR10 and zscale with tonemap for the SDR fallback, which is always produced alongside HDR. @StatusText(Hdr)</p>
+    </div>
+    <div class="field">
+        <label class="check">
+            <InputCheckbox @bind-Value="Form.HdrCheckedByDefault" />
+            Pre-check HDR for eligible HDR sources
+        </label>
+        <p class="help">Off keeps SDR as the default choice. Authors can still change it per upload.</p>
+    </div>
+    <div class="field">
+        <label for="encoder-fallback">When HEVC or AV1 cannot be encoded</label>
+        <InputSelect id="encoder-fallback" @bind-Value="Form.EncoderFallback" aria-describedby="fallback-help">
+            <option value="CompatibleH264">Use compatible H.264 and show a warning</option>
+            <option value="None">Stop the job with an error</option>
+        </InputSelect>
+        <p id="fallback-help" class="help">CPU encoding is the supported baseline. This applies when the chosen codec is disabled or its encoder is missing.</p>
+    </div>
+</section>
+
+<section class="card" aria-labelledby="audio-heading">
+    <h2 id="audio-heading">Audio</h2>
+    <div class="field">
+        <span class="label">Audio modes offered to authors</span>
+        <div class="check-group">
+            <label class="check">
+                <InputCheckbox @bind-Value="Form.AudioAac" />
+                AAC (recommended)
+            </label>
+            <label class="check">
+                <InputCheckbox @bind-Value="Form.AudioOriginal" />
+                Keep original audio where it can be packaged
+            </label>
+            <label class="check">
+                <InputCheckbox @bind-Value="Form.AudioAc3" disabled="@IsGated(Ac3, Form.AudioAc3)" aria-describedby="ac3-help" />
+                AC-3 5.1 output
+            </label>
+        </div>
+        <p id="ac3-help" class="help">Original passthrough to AV receivers is not verified. AC-3 needs the ac3 encoder. @StatusText(Ac3)</p>
+    </div>
+    <div class="field">
+        <label for="default-audio">Default audio mode</label>
+        <InputSelect id="default-audio" @bind-Value="Form.DefaultAudioMode">
+            <option value="Aac">AAC</option>
+            <option value="Original">Keep original</option>
+            <option value="Ac3">AC-3 5.1</option>
+        </InputSelect>
+    </div>
+    <div class="field">
+        <label for="stereo-downmix">Stereo fallback downmix</label>
+        <InputSelect id="stereo-downmix" @bind-Value="Form.StereoDownmix" aria-describedby="downmix-help">
+            <option value="Standard">Standard, balanced center and surround</option>
+            <option value="DialogueFocused">Dialogue focused, louder center</option>
+        </InputSelect>
+        <p id="downmix-help" class="help">Builds the AAC stereo track that browsers and phones play from a 5.1 source.</p>
+    </div>
+    <div class="field">
+        <label class="check">
+            <InputCheckbox @bind-Value="Form.LoudnessNormalization" />
+            Normalize loudness
+        </label>
+    </div>
+    <div class="field">
+        <label for="loudness-target">Loudness target (LUFS)</label>
+        <InputNumber id="loudness-target" @bind-Value="Form.LoudnessTargetLufs" min="-36" max="-9" step="0.5" aria-describedby="loudness-help" />
+        <p id="loudness-help" class="help">Integrated loudness target from -36 to -9 LUFS. -16 is a common web target.</p>
+    </div>
+</section>
+
+<section class="card" aria-labelledby="limits-heading">
+    <h2 id="limits-heading">Limits and processing</h2>
+    <div class="field-grid">
+    <div class="field">
+        <label for="default-max-edge">Default maximum short edge (px)</label>
+        <InputNumber id="default-max-edge" @bind-Value="Form.DefaultMaxShortEdge" min="144" max="4320" step="2" aria-describedby="max-edge-help" />
+        <p id="max-edge-help" class="help">Default ceiling for the short edge. Authors can lower it per upload. It must be at or above an enabled preset.</p>
+    </div>
+    <div class="field">
+        <label for="segment-seconds">Segment length (seconds)</label>
+        <InputNumber id="segment-seconds" @bind-Value="Form.SegmentSeconds" min="2" max="10" step="1" aria-describedby="segment-help" />
+        <p id="segment-help" class="help">HLS segment duration, 2 to 10 seconds.</p>
+    </div>
+    <div class="field">
+        <label for="max-upload">Maximum upload (GB)</label>
+        <InputNumber id="max-upload" @bind-Value="Form.MaxUploadGb" min="0.001" max="1024" step="any" aria-describedby="upload-help" />
+        <p id="upload-help" class="help">Accepted upload size, from 1 MB to 1 TB. 1 GB is 1024 MB.</p>
+    </div>
+    <div class="field">
+        <label for="concurrent-jobs">Concurrent jobs</label>
+        <InputNumber id="concurrent-jobs" @bind-Value="Form.ConcurrentJobs" min="1" max="8" step="1" aria-describedby="jobs-help" />
+        <p id="jobs-help" class="help">How many encodes run at the same time, 1 to 8.</p>
+    </div>
+    <div class="field">
+        <label for="ffmpeg-threads">FFmpeg threads</label>
+        <InputNumber id="ffmpeg-threads" @bind-Value="Form.FfmpegThreads" min="0" max="64" step="1" aria-describedby="threads-help" />
+        <p id="threads-help" class="help">Threads per encode, 0 to 64. 0 lets FFmpeg choose.</p>
+    </div>
+    <div class="field">
+        <label for="job-timeout">Job timeout (minutes)</label>
+        <InputNumber id="job-timeout" @bind-Value="Form.JobTimeoutMinutes" min="5" max="10080" step="1" aria-describedby="timeout-help" />
+        <p id="timeout-help" class="help">Time limit for each FFmpeg run, 5 to 10080 minutes. A run that exceeds it fails with a sanitized error.</p>
+    </div>
+    <div class="field">
+        <label for="staging-retention">Staging retention (hours)</label>
+        <InputNumber id="staging-retention" @bind-Value="Form.StagingRetentionHours" min="1" max="720" step="1" aria-describedby="retention-help" />
+        <p id="retention-help" class="help">How long staging output is kept, 1 to 720 hours. This setting never deletes source originals.</p>
+    </div>
+    </div>
+    <div class="field">
+        <label class="check">
+            <InputCheckbox @bind-Value="Form.IncludeOutroByDefault" />
+            Include the outro in new jobs by default
+        </label>
+    </div>
+</section>
+
+@code {
+    [Parameter] public EncodingFormModel Form { get; set; } = default!;
+
+    [Parameter] public FfmpegCapabilities? Capabilities { get; set; }
+
+    private CapabilityCheck Hevc => CapabilityRules.Hevc(Capabilities);
+    private CapabilityCheck Av1 => CapabilityRules.Av1(Capabilities);
+    private CapabilityCheck Hdr => CapabilityRules.Hdr(Capabilities);
+    private CapabilityCheck Ac3 => CapabilityRules.Ac3(Capabilities);
+
+    private static bool IsGated(CapabilityCheck check, bool enabled) => !check.Supported && !enabled;
+
+    private static string StatusText(CapabilityCheck check) =>
+        check.Supported ? $"Available: {check.Reason}" : $"Unavailable: {check.Reason}";
+}

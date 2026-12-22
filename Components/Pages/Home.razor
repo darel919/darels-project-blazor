@@ -1,118 +1,101 @@
 ﻿@page "/"
-@inject NavigationManager Navigation
-@page "/relativetime"
-@using System.Globalization
-@using System.Text.Json
-@using dpOnDotnet.Components.Models
+@using Microsoft.AspNetCore.WebUtilities
+@inject ILogger<Home> Logger
+@inject IProjectStore ProjectStore
 
-<PageTitle>darel's Project Home</PageTitle>
-<HeadContent>
-    <meta name="robots" content="index, follow">
-    <meta name="type" content="website">
-    <meta name="og:title" content="darel's Video Project">
-    <meta name="description" content="Watch all of my archived video works on darel's Project">
-    <meta name="og:description" content="Watch all of my archived video works on darel's Project">
-    <meta name="twitter:title" content="darel's Video Project">
-    <meta name="twitter:description" content="Watch all of my archived video works on darel's Project">
-    <meta name="keywords" content="darelisme, dp, darelisme projects, projects, darelc, darelc_, darel's project, dws, web">
-</HeadContent>
-
-<dpOnDotnet.Components.Modules.LibraryView 
-    Videos="@fetchedVideos" 
-    IsLoading="@isLoading" 
-    ErrorMessage="@errorMessage" 
-    Title="Welcome to darel's Projects"
-    Subtitle="What do you want to watch today?"
-    ApiBaseUrl="@API" />
+@if (unavailable)
+{
+    <ServiceUnavailable />
+}
+else if (outOfRange)
+{
+    <PageMeta Title="Page not found · darel's Projects" Description="There are no projects on this page." Robots="noindex,nofollow" />
+    <StatusPage Code="404" Heading="Page not found" Message="There are no projects on this page." />
+}
+else if (result is { } listing)
+{
+    <PageMeta Title="@TitleFor(listing)"
+              Description="@DescriptionFor(listing)"
+              Path="@CanonicalPath"
+              Robots="@RobotsDirective" />
+    <article class="listing">
+        <h1>Welcome to darel's Projects</h1>
+        <p class="sort-toggle">
+            <a href="@SortHref">@SortLabel</a>
+        </p>
+        <ProjectGrid Projects="@listing.Items" />
+        <Pager Current="@pageNumber" PageCount="@listing.PageCount" PageHref="@PageLink" />
+    </article>
+}
 
 @code {
-    private readonly string API = "https://api.darelisme.my.id";
-    private readonly HttpClient httpClient = new HttpClient();
-    private bool isLoading = true;
-    private string errorMessage = "";
-    private List<FetchedData> fetchedVideos = new();
+    [SupplyParameterFromQuery(Name = "page")]
+    public int? PageParam { get; set; }
 
-    protected override async Task OnInitializedAsync() {
-        isLoading = true;
-        try {
-            var response = await httpClient.GetAsync("http://10.10.10.10:328/dp?sortBy=desc");
-            if (response.IsSuccessStatusCode) {
-                var responseContent = await response.Content.ReadAsStringAsync();
-                
-                // Use intermediate class with string date field
-                var tempData = JsonSerializer.Deserialize<List<TempFetchedData>>(responseContent);
-                fetchedVideos = new List<FetchedData>();
-                
-                if (tempData != null)
-                {
-                    foreach (var item in tempData)
-                    {
-                        try {
-                            // Store parsed DateTime in a local variable, not trying to assign to createdDate
-                            DateTime parsedDate = DateTime.ParseExact(
-                                item.created.Substring(0, 19),
-                                "yyyy-MM-dd HH:mm:ss", 
-                                System.Globalization.CultureInfo.InvariantCulture
-                            );
-                            
-                            // Create a new FetchedData without trying to assign to the read-only createdDate property
-                            fetchedVideos.Add(new FetchedData {
-                                created = item.created,
-                                // createdDate is a computed property, don't try to set it directly
-                                id = item.id,
-                                category = item.category,
-                                yt_data = new YtData {
-                                    title = item.yt_data?.title,
-                                    videoThumbnails = item.yt_data?.videoThumbnails?.Select(t => new Thumbnail { url = t.url }).ToList(),
-                                    description = item.yt_data?.description
-                                },
-                                title = item.title,
-                                total_views = item.total_views
-                            });
-                        }
-                        catch {
-                            // Fallback with just the string date
-                            fetchedVideos.Add(new FetchedData {
-                                created = item.created,
-                                id = item.id,
-                                category = item.category,
-                                yt_data = new YtData {
-                                    title = item.yt_data?.title,
-                                    videoThumbnails = item.yt_data?.videoThumbnails?.Select(t => new Thumbnail { url = t.url }).ToList(),
-                                    description = item.yt_data?.description
-                                },
-                                title = item.title,
-                                total_views = item.total_views
-                            });
-                        }
-                    }
-                }
-                
-                isLoading = false;
+    [SupplyParameterFromQuery(Name = "sort")]
+    public string? SortParam { get; set; }
+
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    private Page<Project>? result;
+    private bool unavailable;
+    private bool outOfRange;
+    private bool sortOldest;
+    private int pageNumber;
+
+    private CancellationToken Ct => HttpContext?.RequestAborted ?? CancellationToken.None;
+
+    private string CanonicalPath => pageNumber == 1 ? "/" : $"/?page={pageNumber}";
+
+    protected override async Task OnInitializedAsync()
+    {
+        sortOldest = string.Equals(SortParam, "oldest", StringComparison.OrdinalIgnoreCase);
+        pageNumber = Math.Max(1, PageParam ?? 1);
+        try
+        {
+            var query = new ProjectQuery
+            {
+                PageNumber = pageNumber,
+                Sort = sortOldest ? ProjectSort.Oldest : ProjectSort.Newest,
+            };
+            var page = await ProjectStore.ListAsync(query, Ct);
+            if (pageNumber > page.PageCount)
+            {
+                outOfRange = true;
             }
-            isLoading = false;
-        } catch (Exception ex) {
-            isLoading = false;
-            errorMessage = $"{ex.Message}";
+            else
+            {
+                result = page;
+            }
+        }
+        catch (SqliteException exception)
+        {
+            Logger.LogError(exception, "The database failed while loading the home page.");
+            unavailable = true;
         }
     }
 
-    public class TempFetchedData {
-        public string created { get; set; } = "";
-        public string id { get; set; } = "";
-        public string[]? category { get; set; }
-        public TempYtData? yt_data { get; set; }
-        public string title { get; set; } = "";
-        public int total_views { get; set; }
+    private string PageLink(int page)
+    {
+        var query = new Dictionary<string, string?> { ["page"] = page.ToString(CultureInfo.InvariantCulture) };
+        if (sortOldest)
+        {
+            query["sort"] = "oldest";
+        }
+
+        return QueryHelpers.AddQueryString("/", query);
     }
-    
-    public class TempYtData {
-        public string? title { get; set; }
-        public List<TempThumbnail>? videoThumbnails { get; set; }
-        public string? description { get; set; }
-    }
-    
-    public class TempThumbnail {
-        public string url { get; set; } = "";
-    }
+
+    private string TitleFor(Page<Project> page) =>
+        pageNumber == 1 ? "darel's Projects" : $"darel's Projects · Page {pageNumber} of {page.PageCount}";
+
+    private string DescriptionFor(Page<Project> page) =>
+        $"Watch {page.Total} of darel's archived video projects.";
+
+    private string RobotsDirective => sortOldest ? "noindex,follow" : "index,follow";
+
+    private string SortHref => sortOldest ? "/" : "/?sort=oldest";
+
+    private string SortLabel => sortOldest ? "Show newest first" : "Show oldest first";
 }

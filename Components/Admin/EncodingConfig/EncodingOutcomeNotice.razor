@@ -1,0 +1,23 @@
+<StatusNotice Kind="@NoticeKind">
+    <p>@Outcome.Message</p>
+    @if (Outcome.Errors.Count > 0)
+    {
+        <ul>
+            @foreach (var error in Outcome.Errors)
+            {
+                <li>@error</li>
+            }
+        </ul>
+    }
+</StatusNotice>
+
+@code {
+    [Parameter] public EncodingOutcome Outcome { get; set; } = default!;
+
+    private string NoticeKind => Outcome.Kind switch
+    {
+        EncodingOutcomeKind.Saved => "success",
+        EncodingOutcomeKind.NoChange => "info",
+        _ => "error",
+    };
+}

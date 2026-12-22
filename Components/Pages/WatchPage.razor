@@ -1,0 +1,158 @@
+﻿@page "/watch"
+@using Microsoft.AspNetCore.Authorization
+@inject IProjectStore ProjectStore
+@inject ICategoryStore CategoryStore
+@inject RecommendationService Recommender
+@inject ViewCounter Counter
+@inject IMediaStorage MediaStorage
+@inject PublicOrigin Origin
+@inject IAuthorizationService AuthService
+
+@if (unavailable)
+{
+    <ServiceUnavailable />
+}
+else if (redirectTo is not null)
+{
+}
+else if (project is { } video && playback is { } source)
+{
+    <PageMeta Title="@TitleFor(video)"
+              Description="@Summary(video)"
+              Path="@WatchPath(video.Id)"
+              ImageUrl="@ThumbnailUrlFor(video)"
+              OgType="video.other"
+              Robots="@RobotsDirective"
+              JsonLd="@JsonLdFor(video, source)" />
+    <div class="watch-layout" data-watch-layout>
+        <div class="watch-player">
+            <WatchPlayer Playback="@source"
+                         Title="@video.Title"
+                         PosterUrl="@MediaUrls.Thumbnail(video.Id)"
+                         Width="@video.Width"
+                         Height="@video.Height" />
+        </div>
+        <WatchDetails Project="@video"
+                      Categories="@categories"
+                      ShareUrl="@Origin.Absolute(WatchPath(video.Id)).ToString()" />
+        <aside class="watch-aside" aria-label="Recommended videos">
+            <RecommendationList Suggestions="@suggestions" />
+        </aside>
+    </div>
+}
+else
+{
+    <PageMeta Title="Video not found · darel's Projects"
+              Description="This video does not exist or is not publicly available."
+              Robots="noindex,nofollow" />
+    <StatusPage Code="404"
+                Heading="Video not found"
+                Message="This video does not exist or is not publicly available." />
+}
+
+@code {
+    [SupplyParameterFromQuery(Name = "v")]
+    public string? V { get; set; }
+
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    private Project? project;
+    private PlaybackSource? playback;
+    private IReadOnlyList<Category> categories = [];
+    private Recommendations? suggestions;
+    private string? redirectTo;
+    private bool unavailable;
+    private bool canSeeHidden;
+    private bool isPublic;
+
+    private CancellationToken Ct => HttpContext?.RequestAborted ?? CancellationToken.None;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            await LoadAsync();
+        }
+        catch (Exception ex) when (ex is SqliteException or StorageUnavailableException)
+        {
+            unavailable = true;
+        }
+
+        if (redirectTo is not null)
+        {
+            HttpContext?.Response.Redirect(redirectTo, permanent: true);
+        }
+    }
+
+    private async Task LoadAsync()
+    {
+        var id = V?.Trim();
+        if (string.IsNullOrEmpty(id))
+        {
+            return;
+        }
+
+        canSeeHidden = await AuthService.CanSeeHiddenAsync(HttpContext?.User);
+        var found = await ProjectStore.FindAsync(id, Ct);
+        if (found is null)
+        {
+            await RedirectFromYouTubeIdAsync(id);
+            return;
+        }
+
+        isPublic = await ProjectStore.IsPubliclyVisibleAsync(found.Id, Ct);
+        if (isPublic || canSeeHidden)
+        {
+            await LoadPlayableProjectAsync(found);
+        }
+    }
+
+    private async Task RedirectFromYouTubeIdAsync(string youTubeId)
+    {
+        var byYouTube = await ProjectStore.FindByYouTubeIdAsync(youTubeId, Ct);
+        if (byYouTube is not null && await ProjectStore.IsPubliclyVisibleAsync(byYouTube.Id, Ct))
+        {
+            redirectTo = WatchPath(byYouTube.Id);
+        }
+    }
+
+    private async Task LoadPlayableProjectAsync(Project found)
+    {
+        var selfHosted = found.Source == ProjectSources.SelfHosted;
+        if (selfHosted)
+        {
+            MediaStorage.EnsureAvailable();
+        }
+
+        var hasLegacyMaster = selfHosted && found.AssetVersion is null && MediaStorage.HasLegacyMaster(found.Id);
+        project = found;
+        playback = PlaybackSource.Resolve(found, hasLegacyMaster);
+        var allCategories = await CategoryStore.ListAsync(canSeeHidden, Ct);
+        categories = allCategories.Where(category => found.CategoryIds.Contains(category.Id)).ToList();
+        suggestions = await Recommender.ForAsync(found.Id, canSeeHidden, Ct);
+
+        if (isPublic && HttpContext is { Request: var request } && ViewEligibility.CountsAsView(request))
+        {
+            await Counter.RecordAsync(found, request.HttpContext.Connection.RemoteIpAddress, request.Headers["User-Agent"].ToString(), Ct);
+        }
+    }
+
+    private string RobotsDirective => isPublic ? "index,follow" : "noindex,nofollow";
+
+    private string TitleFor(Project video) => $"{video.Title} · darel's Projects";
+
+    private string? JsonLdFor(Project video, PlaybackSource source) =>
+        isPublic && ThumbnailUrlFor(video) is { } thumbnail ? VideoJsonLd.Build(video, Origin, source, thumbnail) : null;
+
+    private string? ThumbnailUrlFor(Project video) => VideoThumbnail.UrlFor(video, MediaStorage, Origin);
+
+    private static string WatchPath(string id) => $"/watch?v={Uri.EscapeDataString(id)}";
+
+    private static string Summary(Project video)
+    {
+        var text = DescriptionText.Plain(video.Description).Trim();
+        return text.Length == 0 ? $"Watch {video.Title} on darel's Projects."
+            : text.Length <= 160 ? text : text[..160].TrimEnd() + "…";
+    }
+}

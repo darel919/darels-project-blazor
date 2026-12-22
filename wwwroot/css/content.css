@@ -1,0 +1,321 @@
+.page-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.page-header h1 {
+    margin: 0;
+}
+
+.upload-action::before {
+    content: "";
+    width: 16px;
+    height: 16px;
+    background: currentColor;
+    mask: url("/icons/fluent/arrow_upload.svg") center / contain no-repeat;
+}
+
+.command-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.filter-pills {
+    display: flex;
+    gap: 8px;
+    max-width: 100%;
+    overflow-x: auto;
+    padding: 3px;
+}
+
+.filter-pills a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--control-height);
+    padding: 0 14px;
+    border: 1px solid var(--stroke-1);
+    border-radius: 999px;
+    color: var(--fg-2);
+    text-decoration: none;
+}
+
+.filter-pills a:hover {
+    background: var(--bg-hover);
+}
+
+.filter-pills a[aria-current="true"] {
+    border-color: transparent;
+    background: var(--brand);
+    color: var(--on-brand);
+    font-weight: 600;
+}
+
+.filter-search {
+    flex: 0 1 280px;
+    min-width: 200px;
+}
+
+.filter-search input[type="search"] {
+    padding-inline-start: 34px;
+    background: var(--bg-surface) url("/icons/fluent/search.svg") 10px center / 16px no-repeat;
+}
+
+.result-count {
+    margin: 16px 0 8px;
+    font-size: 0.75rem;
+}
+
+.content-table {
+    background: var(--bg-surface);
+    border: 1px solid var(--stroke-2);
+    border-radius: var(--radius-card);
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+.content-table th {
+    font-size: 0.75rem;
+}
+
+.content-table td {
+    vertical-align: middle;
+    white-space: nowrap;
+}
+
+.content-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.content-table .cell-thumb {
+    width: 112px;
+    padding-inline-end: 0;
+}
+
+.content-table .project-thumb {
+    width: 112px;
+    border-radius: var(--radius-control);
+}
+
+.content-table .cell-name {
+    width: 100%;
+    max-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.cell-name a {
+    color: var(--fg-1);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.cell-name a:hover {
+    text-decoration: underline;
+}
+
+.cell-job,
+.cell-date {
+    color: var(--fg-3);
+}
+
+.cell-job.is-failed {
+    color: var(--danger);
+}
+
+.content-table .cell-actions {
+    padding-inline: 4px 8px;
+}
+
+.more-button {
+    width: var(--control-height);
+    padding: 0;
+    border: 0;
+    background: transparent;
+}
+
+.more-button::before {
+    content: "";
+    width: 20px;
+    height: 20px;
+    background: currentColor;
+    mask: url("/icons/fluent/more_horizontal.svg") center / contain no-repeat;
+}
+
+.row-menu {
+    min-width: 180px;
+    padding: 4px;
+    border: 1px solid var(--stroke-2);
+    border-radius: var(--radius-control);
+    background: var(--bg-surface);
+    color: var(--fg-1);
+    box-shadow: var(--shadow-flyout);
+}
+
+@supports (position-area: block-end) {
+    .row-menu {
+        inset: auto;
+        margin: 0;
+        position-area: block-end span-inline-start;
+        position-try-fallbacks: flip-block;
+    }
+}
+
+.row-menu a {
+    display: flex;
+    align-items: center;
+    min-height: var(--control-height);
+    padding: 0 10px;
+    border-radius: var(--radius-control);
+    color: var(--fg-1);
+    text-decoration: none;
+}
+
+.row-menu a:hover {
+    background: var(--bg-hover);
+}
+
+@media (max-width: 719px) {
+    .content-table,
+    .content-table tbody {
+        display: block;
+    }
+
+    .content-table thead {
+        display: none;
+    }
+
+    .content-table tr {
+        display: grid;
+        grid-template-columns: 112px auto minmax(0, 1fr) auto;
+        grid-template-areas:
+            "thumb name name actions"
+            "thumb status job actions"
+            "thumb date date actions";
+        align-items: center;
+        column-gap: 8px;
+        padding: 8px 0 8px 8px;
+        border-bottom: 1px solid var(--stroke-2);
+    }
+
+    .content-table tr:last-child {
+        border-bottom: 0;
+    }
+
+    .content-table td {
+        display: block;
+        min-width: 0;
+        padding: 0;
+        border: 0;
+        font-size: 0.75rem;
+    }
+
+    .content-table .cell-thumb {
+        grid-area: thumb;
+    }
+
+    .content-table .cell-name {
+        grid-area: name;
+        width: auto;
+        max-width: none;
+        overflow: hidden;
+        font-size: 0.875rem;
+        white-space: nowrap;
+    }
+
+    .content-table .cell-status {
+        grid-area: status;
+    }
+
+    .content-table .cell-date {
+        grid-area: date;
+    }
+
+    .content-table .cell-job {
+        grid-area: job;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .content-table .cell-job.is-ready {
+        display: none;
+    }
+
+    .content-table .cell-actions {
+        grid-area: actions;
+        padding-inline: 0 4px;
+    }
+}
+
+.category-table td {
+    padding-block: 8px;
+}
+
+.category-table .cell-name {
+    padding-inline-start: 16px;
+}
+
+.cell-description {
+    display: block;
+    overflow: hidden;
+    color: var(--fg-3);
+    font-size: 0.75rem;
+    text-overflow: ellipsis;
+}
+
+.content-table .icon-button {
+    width: var(--control-height);
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--fg-2);
+}
+
+.content-table .icon-button:hover:enabled {
+    background: var(--bg-hover);
+}
+
+.icon-button::before {
+    content: "";
+    width: 16px;
+    height: 16px;
+    background: currentColor;
+    mask: var(--icon) center / contain no-repeat;
+}
+
+.move-up {
+    --icon: url("/icons/fluent/chevron_up.svg");
+}
+
+.move-down {
+    --icon: url("/icons/fluent/chevron_down.svg");
+}
+
+@media (max-width: 719px) {
+    .category-table tr {
+        grid-template-columns: minmax(0, 1fr) auto auto;
+        grid-template-areas:
+            "name order actions"
+            "status order actions";
+    }
+
+    .category-table .cell-name {
+        grid-area: name;
+        padding-inline-start: 8px;
+    }
+
+    .category-table .cell-status {
+        grid-area: status;
+        padding-inline-start: 8px;
+    }
+
+    .category-table .cell-order {
+        grid-area: order;
+    }
+}

@@ -1,0 +1,53 @@
+@using dpOnDotnet.Processing
+
+<table class="content-table">
+    <thead>
+        <tr>
+            <th scope="col" colspan="2">Name</th>
+            <th scope="col">Visibility</th>
+            <th scope="col">Processing</th>
+            <th scope="col">Recorded</th>
+            <th scope="col"><span class="visually-hidden">Actions</span></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var row in Rows)
+        {
+            var menuId = $"row-menu-{row.Project.Id}";
+            <tr>
+                <td class="cell-thumb">
+                    <ProjectThumb Project="row.Project" />
+                </td>
+                <td class="cell-name">
+                    <a href="@ContentUrls.Edit(row.Project.Id)">@row.Project.Title</a>
+                </td>
+                <td class="cell-status">
+                    <span class="badge @(row.Status == ContentStatus.Public ? "ok" : "")">@row.Status</span>
+                </td>
+                <td class="cell-job @(row.JobState is JobState.Failed ? "is-failed" : row.JobState is JobState.Ready ? "is-ready" : "")">
+                    @ContentListing.JobStateLabel(row.JobState)
+                </td>
+                <td class="cell-date">
+                    <time datetime="@row.Project.CreatedAt.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">@row.Project.CreatedAt.ToString("d MMM yyyy", CultureInfo.InvariantCulture)</time>
+                </td>
+                <td class="cell-actions">
+                    <button class="more-button" type="button" popovertarget="@menuId">
+                        <span class="visually-hidden">Actions for @row.Project.Title</span>
+                    </button>
+                    <div id="@menuId" class="row-menu" popover>
+                        <a href="@ContentUrls.Edit(row.Project.Id)">Edit details</a>
+                        <a href="@ContentUrls.Watch(row.Project.Id)">Watch</a>
+                        @if (row.JobId is not null)
+                        {
+                            <a href="@ContentUrls.Upload(row.JobId)">View upload</a>
+                        }
+                    </div>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<ContentRow> Rows { get; set; } = [];
+}

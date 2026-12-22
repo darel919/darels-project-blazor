@@ -1,0 +1,118 @@
+@page "/category"
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.WebUtilities
+@inject ILogger<CategoryPage> Logger
+@inject ICategoryStore CategoryStore
+@inject IProjectStore ProjectStore
+@inject IAuthorizationService AuthService
+
+@if (unavailable)
+{
+    <ServiceUnavailable />
+}
+else if (category is null || outOfRange)
+{
+    <PageMeta Title="Category not found · darel's Projects" Description="This category does not exist or is not publicly available." Robots="noindex,nofollow" />
+    <StatusPage Code="404" Heading="Category not found" Message="This category does not exist or is not publicly available." />
+}
+else if (category is { } current && result is { } listing)
+{
+    <PageMeta Title="@TitleFor(current)"
+              Description="@DescriptionFor(current, listing)"
+              Path="@CanonicalPath"
+              Robots="@RobotsDirective" />
+    <article class="listing">
+        <h1>@current.Title</h1>
+        @if (!string.IsNullOrWhiteSpace(current.Description))
+        {
+            <p class="listing-intro">@current.Description</p>
+        }
+        <ProjectGrid Projects="@listing.Items" />
+        <Pager Current="@pageNumber" PageCount="@listing.PageCount" PageHref="@PageLink" />
+    </article>
+}
+
+@code {
+    [SupplyParameterFromQuery(Name = "id")]
+    public string? Id { get; set; }
+
+    [SupplyParameterFromQuery(Name = "page")]
+    public int? PageParam { get; set; }
+
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    private Category? category;
+    private Page<Project>? result;
+    private bool unavailable;
+    private bool outOfRange;
+    private int pageNumber;
+
+    private CancellationToken Ct => HttpContext?.RequestAborted ?? CancellationToken.None;
+
+    private string CategoryPath =>
+        category is null ? "/category" : $"/category?id={Uri.EscapeDataString(category.Id)}";
+
+    private string CanonicalPath =>
+        pageNumber == 1
+            ? CategoryPath
+            : QueryHelpers.AddQueryString(CategoryPath, "page", pageNumber.ToString(CultureInfo.InvariantCulture));
+
+    private string RobotsDirective => category is { IsHidden: true } ? "noindex,nofollow" : "index,follow";
+
+    private static string TitleFor(Category category) => $"{category.Title} · darel's Projects";
+
+    protected override async Task OnInitializedAsync()
+    {
+        pageNumber = Math.Max(1, PageParam ?? 1);
+        if (string.IsNullOrWhiteSpace(Id))
+        {
+            return;
+        }
+
+        try
+        {
+            await LoadAsync(Id.Trim());
+        }
+        catch (SqliteException exception)
+        {
+            Logger.LogError(exception, "The database failed while loading a category page.");
+            unavailable = true;
+        }
+    }
+
+    private async Task LoadAsync(string id)
+    {
+        var canSeeHidden = await AuthService.CanSeeHiddenAsync(HttpContext?.User);
+        var found = await CategoryStore.FindAsync(id, Ct);
+        if (found is null || (found.IsHidden && !canSeeHidden))
+        {
+            return;
+        }
+
+        var query = new ProjectQuery
+        {
+            CategoryId = found.Id,
+            PageNumber = pageNumber,
+            IncludeHidden = canSeeHidden,
+        };
+        var page = await ProjectStore.ListAsync(query, Ct);
+        category = found;
+        if (pageNumber > page.PageCount)
+        {
+            outOfRange = true;
+        }
+        else
+        {
+            result = page;
+        }
+    }
+
+    private string PageLink(int page) =>
+        QueryHelpers.AddQueryString(CategoryPath, "page", page.ToString(CultureInfo.InvariantCulture));
+
+    private static string DescriptionFor(Category category, Page<Project> page) =>
+        string.IsNullOrWhiteSpace(category.Description)
+            ? $"Browse {page.Total} projects in {category.Title} on darel's Projects."
+            : category.Description.Trim();
+}

@@ -1,0 +1,21 @@
+@if (Suggestions is { } suggestions)
+{
+    @if (suggestions.SameCategory.Count > 0)
+    {
+        <section class="recommendations" aria-labelledby="rec-category">
+            <h2 id="rec-category">More in @(suggestions.Category?.Title ?? "this category")</h2>
+            <ProjectGrid Projects="@suggestions.SameCategory" AsList="true" />
+        </section>
+    }
+    @if (suggestions.Others.Count > 0)
+    {
+        <section class="recommendations" aria-labelledby="rec-others">
+            <h2 id="rec-others">More projects</h2>
+            <ProjectGrid Projects="@suggestions.Others" AsList="true" />
+        </section>
+    }
+}
+
+@code {
+    [Parameter] public Recommendations? Suggestions { get; set; }
+}

@@ -1,0 +1,14 @@
+@page "/relativetime"
+
+@code {
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    protected override void OnInitialized()
+    {
+        if (HttpContext is { } context)
+        {
+            context.Response.Redirect("/", permanent: true);
+        }
+    }
+}

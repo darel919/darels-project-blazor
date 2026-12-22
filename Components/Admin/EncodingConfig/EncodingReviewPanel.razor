@@ -1,0 +1,57 @@
+<section class="card review" aria-labelledby="review-heading">
+    <h2 id="review-heading">Review before saving</h2>
+
+    <div class="table-wrap">
+        <table>
+            <caption>Changed settings (@Review.Changes.Count)</caption>
+            <thead>
+                <tr>
+                    <th scope="col">Setting</th>
+                    <th scope="col">Current</th>
+                    <th scope="col">Proposed</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var change in Review.Changes)
+                {
+                    <tr>
+                        <th scope="row">@change.Field</th>
+                        <td>@change.Before</td>
+                        <td>@change.After</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    @if (Review.CapabilityFailure is { } failure)
+    {
+        <StatusNotice Kind="error">
+            <p>@failure</p>
+            <p>Previews are unavailable. Saving is still validated, and HEVC, AV1, HDR and AC-3 cannot be enabled until FFmpeg is detected.</p>
+        </StatusNotice>
+    }
+
+    <h3>Author choices by sample source</h3>
+    <div class="samples">
+        @foreach (var preview in Review.Previews)
+        {
+            <SamplePreviewCard Preview="preview" />
+        }
+    </div>
+
+    <input type="hidden" name="Form.ReviewDigest" value="@Review.Digest" />
+    <div class="confirm-row">
+        <label class="check">
+            <InputCheckbox @bind-Value="Form.ConfirmChanges" />
+            I reviewed the changes and the sample previews.
+        </label>
+        <button type="submit" class="button primary">Save reviewed changes</button>
+    </div>
+</section>
+
+@code {
+    [Parameter] public EncodingReview Review { get; set; } = default!;
+
+    [Parameter] public EncodingFormModel Form { get; set; } = default!;
+}

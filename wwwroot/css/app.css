@@ -1,0 +1,456 @@
+.skip-link {
+    position: absolute;
+    left: -9999px;
+    top: 8px;
+    z-index: 100;
+    padding: 8px 12px;
+    border-radius: var(--radius-control);
+    background: var(--bg-surface);
+    box-shadow: var(--shadow-flyout);
+}
+
+.skip-link:focus {
+    left: var(--gutter);
+}
+
+.site-main {
+    min-height: 70vh;
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 24px var(--gutter);
+}
+
+.listing-intro,
+.empty-state {
+    margin: 0;
+    color: var(--fg-3);
+}
+
+.sort-toggle {
+    margin: 8px 0 0;
+}
+
+.project-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 20px;
+    margin: 24px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.project-card {
+    display: flex;
+    flex-direction: var(--card-direction, column);
+    gap: var(--card-gap, 0);
+    height: 100%;
+    overflow: hidden;
+    color: inherit;
+    text-decoration: none;
+    background: var(--bg-surface);
+    border: 1px solid var(--stroke-2);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
+    transition: box-shadow var(--normal) var(--ease), transform var(--normal) var(--ease);
+}
+
+.project-card:hover {
+    box-shadow: var(--shadow-raised);
+    transform: translateY(-2px);
+}
+
+.project-thumb {
+    position: relative;
+    flex: 0 0 var(--thumb-size, auto);
+    align-self: var(--thumb-align, stretch);
+    aspect-ratio: var(--thumb-ratio, 16 / 9);
+    min-height: var(--thumb-min, 0);
+    overflow: hidden;
+    background: #141414;
+}
+
+.project-thumb::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: 32px;
+    height: 32px;
+    background: #616161;
+    mask: url("/icons/fluent/video_clip.svg") center / contain no-repeat;
+}
+
+.project-thumb img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.project-thumb img.thumb-backdrop {
+    object-fit: cover;
+    filter: blur(16px) brightness(0.7);
+    scale: 1.2;
+}
+
+.project-meta {
+    padding: 12px;
+    min-width: 0;
+}
+
+.project-title {
+    margin: 0 0 6px;
+    font-size: 1rem;
+    line-height: 1.35;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.project-creator,
+.project-stats {
+    margin: 0;
+    font-size: 0.75rem;
+    color: var(--fg-3);
+}
+
+.category-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 16px;
+    margin: 24px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.category-card {
+    display: block;
+    height: 100%;
+    padding: 16px;
+    color: inherit;
+    text-decoration: none;
+    background: var(--bg-surface);
+    border: 1px solid var(--stroke-2);
+    border-radius: var(--radius-card);
+}
+
+.category-card h2 {
+    margin: 0 0 6px;
+    font-size: 1.1rem;
+}
+
+.category-card p {
+    margin: 0;
+    color: var(--fg-3);
+}
+
+.watch-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 400px;
+    grid-template-rows: auto 1fr;
+    align-items: start;
+    gap: 20px 24px;
+}
+
+.watch-aside {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    min-width: 0;
+}
+
+.watch-layout.is-theater .watch-player {
+    grid-column: 1 / -1;
+}
+
+.watch-layout.is-theater .watch-aside {
+    grid-row: 2;
+}
+
+.watch-layout.is-theater .player.is-landscape {
+    max-height: calc(100vh - 140px);
+}
+
+.watch-aside .project-grid {
+    --card-direction: row;
+    --card-gap: 8px;
+    --thumb-size: 168px;
+    --thumb-align: flex-start;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+    margin-top: 12px;
+}
+
+.watch-aside .project-card {
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+}
+
+.watch-aside .project-card:hover {
+    background: var(--bg-hover);
+    transform: none;
+}
+
+.watch-aside .project-thumb {
+    overflow: hidden;
+    border-radius: var(--radius-control);
+}
+
+.watch-aside .project-meta {
+    padding: 2px 4px;
+}
+
+.watch-aside .project-title {
+    font-size: 0.875rem;
+}
+
+.watch-aside .recommendations:first-child {
+    margin-top: 0;
+}
+
+@media (max-width: 1000px) {
+    .watch-layout {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: none;
+    }
+
+    .watch-aside,
+    .watch-layout.is-theater .watch-aside {
+        grid-column: auto;
+        grid-row: auto;
+    }
+
+    .theater-toggle {
+        display: none;
+    }
+}
+
+.player-shell {
+    width: 100%;
+}
+
+.player {
+    position: relative;
+    margin: 0 auto;
+    width: 100%;
+    overflow: hidden;
+    background: #000;
+    border-radius: var(--radius-card);
+}
+
+.player.is-landscape {
+    aspect-ratio: 16 / 9;
+}
+
+.player.is-square {
+    aspect-ratio: 1 / 1;
+    max-width: min(100%, 70vh);
+}
+
+.player.is-portrait {
+    aspect-ratio: 9 / 16;
+    width: auto;
+    height: min(80vh, calc(100vh - 180px));
+    max-width: 100%;
+}
+
+.player video-player,
+.player-skin,
+.player-video,
+.player-frame {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+}
+
+.player-skin {
+    --media-accent-color: #479ef5;
+    --media-accent-text-color: #000;
+    --media-border-radius: var(--radius-card);
+    --media-controls-before-start: visible;
+    --media-font-family: var(--font-base);
+    --media-object-fit: contain;
+}
+
+.theater-toggle {
+    position: absolute;
+    inset: 12px 12px auto auto;
+    z-index: 2;
+    width: 36px;
+    padding: 0;
+    border: 0;
+    background: rgb(0 0 0 / 60%);
+    color: #fff;
+    opacity: 0;
+}
+
+.theater-toggle:hover {
+    background: rgb(0 0 0 / 80%);
+}
+
+.player:hover .theater-toggle,
+.theater-toggle:focus-visible {
+    opacity: 1;
+}
+
+@media (hover: none) {
+    .theater-toggle {
+        opacity: 1;
+    }
+}
+
+.theater-toggle::before {
+    content: "";
+    width: 20px;
+    height: 20px;
+    background: currentColor;
+    mask: url("/icons/fluent/theater.svg") center / contain no-repeat;
+}
+
+.theater-toggle[aria-pressed="true"]::before {
+    mask-image: url("/icons/fluent/theater_exit.svg");
+}
+
+.player-unavailable {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    aspect-ratio: 16 / 9;
+    padding: 16px;
+    text-align: center;
+    color: var(--fg-3);
+    background: var(--bg-surface);
+    border: 1px solid var(--stroke-2);
+    border-radius: var(--radius-card);
+}
+
+.player-note {
+    margin: 12px 0 0;
+    color: var(--fg-3);
+}
+
+.watch-meta {
+    margin: 0;
+    color: var(--fg-3);
+}
+
+.category-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 12px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.category-links a {
+    display: inline-block;
+    padding: 4px 10px;
+    color: inherit;
+    text-decoration: none;
+    border: 1px solid var(--stroke-2);
+    border-radius: 999px;
+}
+
+.watch-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 16px 0;
+}
+
+.share-status {
+    font-size: 0.9rem;
+    color: var(--fg-3);
+}
+
+.watch-description {
+    margin: 0;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+.watch-description > * {
+    margin-block: 0 0.75em;
+}
+
+.watch-description > :last-child {
+    margin-bottom: 0;
+}
+
+.recommendations {
+    margin-top: 36px;
+}
+
+.recommendations h2 {
+    margin: 0;
+    font-size: 1.25rem;
+}
+
+.status-page {
+    max-width: 640px;
+    margin: 48px auto;
+}
+
+.status-page p {
+    color: var(--fg-3);
+}
+
+.site-footer {
+    padding: 16px var(--gutter);
+    color: var(--fg-3);
+    border-top: 1px solid var(--stroke-2);
+}
+
+.footer-nav {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px 20px;
+}
+
+.footer-nav a {
+    color: inherit;
+}
+
+@media (max-width: 640px) {
+    .site-main {
+        padding: 16px var(--gutter);
+    }
+
+    h1 {
+        font-size: 1.5rem;
+    }
+
+    .project-grid {
+        --card-direction: row;
+        --card-gap: 12px;
+        --thumb-size: 136px;
+        --thumb-ratio: auto;
+        --thumb-min: 77px;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+    }
+
+    .project-meta {
+        padding: 8px 8px 8px 0;
+    }
+
+    .project-title {
+        font-size: 0.95rem;
+    }
+
+    .category-list {
+        grid-template-columns: 1fr;
+    }
+
+    .player.is-portrait {
+        height: auto;
+        width: 100%;
+        max-width: min(100%, 60vh * 9 / 16);
+    }
+}

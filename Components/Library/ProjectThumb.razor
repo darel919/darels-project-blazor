@@ -1,0 +1,14 @@
+<div class="project-thumb">
+    @if (NeedsBackdrop)
+    {
+        <img class="thumb-backdrop" src="@MediaUrls.Thumbnail(Project.Id)" alt="" loading="lazy" decoding="async" data-thumb />
+    }
+    <img src="@MediaUrls.Thumbnail(Project.Id)" alt="" width="320" height="180" loading="lazy" decoding="async" data-thumb />
+</div>
+
+@code {
+    [Parameter, EditorRequired] public Project Project { get; set; } = default!;
+
+    private bool NeedsBackdrop =>
+        Project is not { Width: int width, Height: int height } || Math.Abs(width * 9 - height * 16) > height;
+}

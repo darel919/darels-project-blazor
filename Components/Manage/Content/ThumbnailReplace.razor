@@ -1,0 +1,35 @@
+@using dpOnDotnet.Media
+
+<div class="thumbnail-row">
+    @if (HasThumbnail)
+    {
+        <img class="thumbnail" data-thumbnail-image src="@MediaUrls.Thumbnail(ProjectId)" alt="Thumbnail for @Title" loading="lazy" />
+    }
+    else
+    {
+        <p class="muted">No thumbnail yet.</p>
+    }
+
+    <form data-thumbnail-form data-project-id="@ProjectId" class="manage-form">
+        <AntiforgeryToken />
+        <div class="field">
+            <label for="thumbnail-file">Replace with a JPEG image</label>
+            <input id="thumbnail-file" type="file" accept="image/jpeg" required />
+        </div>
+        <div class="actions">
+            <button type="submit" class="button secondary">Replace thumbnail</button>
+        </div>
+        <p class="muted" role="status" data-thumbnail-status></p>
+    </form>
+</div>
+
+@code {
+    [Parameter]
+    public string ProjectId { get; set; } = "";
+
+    [Parameter]
+    public string Title { get; set; } = "";
+
+    [Parameter]
+    public bool HasThumbnail { get; set; }
+}

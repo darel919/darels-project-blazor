@@ -1,0 +1,51 @@
+@using System.Security.Claims
+@using Microsoft.Extensions.Options
+@inject IOptions<AuthOptions> Auth
+@inject NavigationManager Navigation
+
+<div class="account">
+    @if (User?.Identity?.IsAuthenticated == true)
+    {
+        <button class="account-button" type="button" popovertarget="account-card">
+            <span class="persona" aria-hidden="true">@Initials</span>
+            <span class="visually-hidden">Account: @Name</span>
+        </button>
+        <div id="account-card" class="account-card" popover>
+            <span class="persona is-large" aria-hidden="true">@Initials</span>
+            <p class="account-name">@Name</p>
+            @if (Email is not null)
+            {
+                <p class="account-email">@Email</p>
+            }
+            <form method="post" action="/auth/logout">
+                <AntiforgeryToken />
+                <button class="button" type="submit">Sign out</button>
+            </form>
+        </div>
+    }
+    else if (Auth.Value.IsConfigured())
+    {
+        <a class="account-signin" href="@SignInHref">
+            <span class="persona is-anonymous" aria-hidden="true"></span>
+            <span class="account-signin-label">Sign in</span>
+        </a>
+    }
+</div>
+
+@code {
+    [CascadingParameter] private HttpContext? HttpContext { get; set; }
+
+    private ClaimsPrincipal? User => HttpContext?.User;
+
+    private string? Email => Claim("email");
+
+    private string Name => Claim("name") ?? Claim("preferred_username") ?? Email ?? "Signed in";
+
+    private string Initials => string.Concat(
+        Name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(word => char.ToUpperInvariant(word[0])));
+
+    private string SignInHref =>
+        "/auth/login?returnUrl=" + Uri.EscapeDataString("/" + Navigation.ToBaseRelativePath(Navigation.Uri));
+
+    private string? Claim(string type) => User?.FindFirst(type)?.Value is { Length: > 0 } value ? value : null;
+}

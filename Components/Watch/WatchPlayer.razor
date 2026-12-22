@@ -1,0 +1,56 @@
+@switch (Playback.Kind)
+{
+    case PlaybackKind.SelfHosted:
+        <div class="player @Orientation">
+            <VideoPlayer Source="@Playback.MasterUrl" Title="@Title" PosterUrl="@PosterUrl" />
+            @TheaterToggle
+        </div>
+        <noscript>
+            <p class="player-note">Playback needs JavaScript. You can also open the <a href="@Playback.MasterUrl">HLS playlist</a> directly.</p>
+        </noscript>
+        break;
+    case PlaybackKind.YouTube:
+        <div class="player is-landscape">
+            <iframe class="player-frame"
+                    src="@YouTubeSrc"
+                    title="@Title"
+                    loading="eager"
+                    allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
+                    allowfullscreen
+                    referrerpolicy="strict-origin-when-cross-origin"></iframe>
+            @TheaterToggle
+        </div>
+        break;
+    default:
+        <div class="player player-unavailable">
+            <p>This video is not available for playback right now.</p>
+        </div>
+        break;
+}
+
+@code {
+    [Parameter, EditorRequired] public PlaybackSource Playback { get; set; } = default!;
+
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+
+    [Parameter] public string? PosterUrl { get; set; }
+
+    [Parameter] public int? Width { get; set; }
+
+    [Parameter] public int? Height { get; set; }
+
+    private static readonly RenderFragment TheaterToggle =
+        @<button class="theater-toggle" type="button" aria-pressed="false" hidden data-theater title="Theater mode"><span class="visually-hidden">Theater mode</span></button>;
+
+    private string Orientation => (Width, Height) switch
+    {
+        (int w, int h) when h > w => "is-portrait",
+        (int w, int h) when w > h => "is-landscape",
+        (int, int) => "is-square",
+        _ => "is-landscape",
+    };
+
+    private string YouTubeSrc =>
+        "https://www.youtube-nocookie.com/embed/" + Uri.EscapeDataString(Playback.YouTubeId ?? "")
+        + "?autoplay=1&cc_load_policy=1&cc_lang_pref=id&rel=0&iv_load_policy=3";
+}

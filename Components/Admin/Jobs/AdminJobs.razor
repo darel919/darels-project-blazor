@@ -1,0 +1,184 @@
+@page "/admin/jobs"
+@using dpOnDotnet.Components.Admin.Status
+@inherits AdminPageBase
+@layout AdminLayout
+<PageTitle>Jobs - Admin</PageTitle>
+
+<header class="page-header">
+    <h1 tabindex="-1">Processing jobs</h1>
+</header>
+
+@if (_notice is { } notice)
+{
+    <StatusNotice Kind="@_noticeKind">
+        <p>@notice</p>
+    </StatusNotice>
+}
+
+@if (_queue is { } queue)
+{
+    <p class="help queue-summary">
+        @queue.Queued queued · @queue.Running running
+        @if (queue.OldestQueuedAt is { } since)
+        {
+            <text> · oldest waiting @WaitedFor(since)</text>
+        }
+        @if (queue.ScanLimitReached)
+        {
+            <text> · counts cover the newest @StatusReader.QueueScanLimit jobs</text>
+        }
+    </p>
+}
+
+<EditForm method="post" FormName="job-action" Model="Command" OnValidSubmit="ApplyActionAsync">
+    <JobTable Jobs="_jobs" />
+</EditForm>
+
+@code {
+    private const int JobListLimit = 100;
+    private const int MaxJobIdLength = 64;
+
+    [SupplyParameterFromForm(FormName = "job-action")]
+    public JobActionRequest Command
+    {
+        get => commandValue ??= new();
+        set => commandValue = value;
+    }
+
+    private JobActionRequest? commandValue;
+
+    [Inject] private IJobStore JobStore { get; set; } = default!;
+    [Inject] private IJobService JobService { get; set; } = default!;
+    [Inject] private AuthenticationStateProvider Auth { get; set; } = default!;
+    [Inject] private IAuthorizationService Authorization { get; set; } = default!;
+    [Inject] private TimeProvider Clock { get; set; } = default!;
+
+    private IReadOnlyList<ProcessingJob> _jobs = [];
+    private QueueReport? _queue;
+    private string? _notice;
+    private string _noticeKind = "info";
+
+    protected override async Task OnInitializedAsync()
+    {
+        await AdminIdentity.RequireSuperAdminAsync(Auth, Authorization);
+        await LoadJobsAsync();
+    }
+
+    private async Task ApplyActionAsync(EditContext context)
+    {
+        var actor = await AdminIdentity.RequireSuperAdminAsync(Auth, Authorization);
+        if (!string.IsNullOrEmpty(Command.Cancel))
+        {
+            await CancelAsync(Command.Cancel, actor);
+        }
+        else if (!string.IsNullOrEmpty(Command.Retry))
+        {
+            await RetryAsync(Command.Retry, actor);
+        }
+        else
+        {
+            Notify("error", "Choose an action on a job first.");
+        }
+
+        Command = new JobActionRequest();
+        await LoadJobsAsync();
+    }
+
+    private async Task CancelAsync(string jobId, string actor)
+    {
+        var job = await FindAsync(jobId);
+        if (job is null)
+        {
+            return;
+        }
+
+        if (!JobPresentation.CanCancel(job.State))
+        {
+            Notify("error", $"{job.FileName} is {JobPresentation.StateLabel(job.State)} and cannot be canceled.");
+            return;
+        }
+
+        if (await TryApplyAsync(job, "cancel", () => JobService.CancelAsync(jobId, actor, Ct)))
+        {
+            Notify("success", $"Cancel submitted for {job.FileName}.");
+        }
+    }
+
+    private async Task RetryAsync(string jobId, string actor)
+    {
+        var job = await FindAsync(jobId);
+        if (job is null)
+        {
+            return;
+        }
+
+        if (!JobPresentation.CanRetry(job.State))
+        {
+            Notify("error", $"{job.FileName} is {JobPresentation.StateLabel(job.State)}. Only failed or canceled jobs can be retried.");
+            return;
+        }
+
+        if (await TryApplyAsync(job, "retry", () => JobService.RetryAsync(jobId, actor, Ct)))
+        {
+            Notify("success", $"Retry queued for {job.FileName}.");
+        }
+    }
+
+    private async Task<bool> TryApplyAsync(ProcessingJob job, string action, Func<Task> apply)
+    {
+        try
+        {
+            await apply();
+            return true;
+        }
+        catch (ConflictException exception)
+        {
+            Notify("error", $"{job.FileName}: {exception.Message}");
+        }
+        catch (InvalidOperationException)
+        {
+            Notify("error", $"{job.FileName} changed state before the {action} could apply. Check its current state below.");
+        }
+        catch (KeyNotFoundException)
+        {
+            Notify("error", "That job no longer exists.");
+        }
+
+        return false;
+    }
+
+    private async Task<ProcessingJob?> FindAsync(string jobId)
+    {
+        if (jobId.Length > MaxJobIdLength)
+        {
+            Notify("error", "That job does not exist.");
+            return null;
+        }
+
+        var job = await JobStore.FindAsync(jobId, Ct);
+        if (job is null)
+        {
+            Notify("error", "That job no longer exists.");
+        }
+
+        return job;
+    }
+
+    private void Notify(string kind, string message)
+    {
+        _noticeKind = kind;
+        _notice = message;
+    }
+
+    private async Task LoadJobsAsync()
+    {
+        _jobs = await JobStore.ListAsync(JobListLimit, Ct);
+        _queue = await StatusReader.ReadQueueAsync(JobStore, Ct);
+    }
+
+    private string WaitedFor(DateTimeOffset since)
+    {
+        var waited = Clock.GetUtcNow() - since;
+        return waited.TotalHours >= 1 ? $"{(int)waited.TotalHours} h {waited.Minutes} min" : $"{Math.Max(0, (int)waited.TotalMinutes)} min";
+    }
+}

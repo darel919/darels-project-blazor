@@ -1,0 +1,21 @@
+@if (Projects.Count == 0)
+{
+    <p class="empty-state">No projects to show yet.</p>
+}
+else
+{
+    <ul class="project-grid @(AsList ? "is-list" : null)">
+        @foreach (var project in Projects)
+        {
+            <li>
+                <ProjectCard Project="@project" />
+            </li>
+        }
+    </ul>
+}
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<Project> Projects { get; set; } = [];
+
+    [Parameter] public bool AsList { get; set; }
+}

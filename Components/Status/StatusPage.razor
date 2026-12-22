@@ -1,0 +1,26 @@
+<section class="status-page">
+    <h1>@Heading</h1>
+    <p>@Message</p>
+    @ChildContent
+    <p><a href="/">Back to home</a></p>
+</section>
+
+@code {
+    [Parameter] public int? Code { get; set; }
+
+    [Parameter, EditorRequired] public string Heading { get; set; } = "";
+
+    [Parameter, EditorRequired] public string Message { get; set; } = "";
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    [CascadingParameter] private HttpContext? HttpContext { get; set; }
+
+    protected override void OnInitialized()
+    {
+        if (Code is { } code && HttpContext is { Response.HasStarted: false } context)
+        {
+            context.Response.StatusCode = code;
+        }
+    }
+}

@@ -5,7 +5,6 @@ obj/
 **/obj/
 .vs/
 **/.vs
-wwwroot/
 
 # Ignore user-specific files
 *.user
@@ -51,7 +50,6 @@ node_modules/
 dist/
 
 # Ignore publish results
-wwwroot/dist/
 publish/
 
 # Ignore temporary files
@@ -69,5 +67,11 @@ temp/
 .DS_Store
 *.swp
 
-#ignore wwwroot
-wwwroot/sitemap.xml
+docs/agents/
+.env
+.env.*
+!.env.example
+.data/
+
+imports/
+*_records.json

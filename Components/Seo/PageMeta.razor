@@ -1,0 +1,49 @@
+@inject PublicOrigin Origin
+
+<PageTitle>@Title</PageTitle>
+<HeadContent>
+    <meta name="description" content="@Description" />
+    <meta name="robots" content="@Robots" />
+    @if (CanonicalUrl is not null)
+    {
+        <link rel="canonical" href="@CanonicalUrl" />
+        <meta property="og:url" content="@CanonicalUrl" />
+    }
+    <meta property="og:site_name" content="darel's Projects" />
+    <meta property="og:type" content="@OgType" />
+    <meta property="og:title" content="@Title" />
+    <meta property="og:description" content="@Description" />
+    @if (ImageUrl is not null)
+    {
+        <meta property="og:image" content="@ImageUrl" />
+    }
+    <meta name="twitter:card" content="@(ImageUrl is null ? "summary" : "summary_large_image")" />
+    <meta name="twitter:title" content="@Title" />
+    <meta name="twitter:description" content="@Description" />
+    @if (ImageUrl is not null)
+    {
+        <meta name="twitter:image" content="@ImageUrl" />
+    }
+    @if (JsonLd is not null)
+    {
+        <script type="application/ld+json">@((MarkupString)JsonLd)</script>
+    }
+</HeadContent>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+
+    [Parameter, EditorRequired] public string Description { get; set; } = "";
+
+    [Parameter] public string? Path { get; set; }
+
+    [Parameter] public string? ImageUrl { get; set; }
+
+    [Parameter] public string Robots { get; set; } = "index,follow";
+
+    [Parameter] public string OgType { get; set; } = "website";
+
+    [Parameter] public string? JsonLd { get; set; }
+
+    private string? CanonicalUrl => Path is null ? null : Origin.Absolute(Path).ToString();
+}

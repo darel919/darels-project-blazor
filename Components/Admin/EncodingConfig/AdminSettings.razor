@@ -1,0 +1,144 @@
+@page "/admin"
+@inherits AdminPageBase
+@layout AdminLayout
+<PageTitle>Encoding settings - Admin</PageTitle>
+
+<header class="page-header">
+    <h1 tabindex="-1">Encoding settings</h1>
+</header>
+
+@if (_outcome is { Kind: not EncodingOutcomeKind.Review } outcome)
+{
+    <EncodingOutcomeNotice Outcome="outcome" />
+}
+
+<EditForm method="post" FormName="encoding-settings" Model="Form" OnValidSubmit="SaveAsync">
+    <input type="hidden" name="Form.Version" value="@Form.Version" />
+    @if (_outcome is { Kind: EncodingOutcomeKind.Review, Review: { } review })
+    {
+        <EncodingReviewPanel Review="review" Form="Form" />
+    }
+    <EncodingPresetFields Form="Form" />
+    <EncodingPolicyFields Form="Form" Capabilities="_probe.Capabilities" />
+    <div class="save-bar">
+        <button type="submit" class="button primary">Review changes</button>
+    </div>
+</EditForm>
+
+<section class="card" aria-labelledby="history-heading">
+    <h2 id="history-heading">Version history and rollback</h2>
+    @if (_rollbackOutcome is { } rollback)
+    {
+        <EncodingOutcomeNotice Outcome="rollback" />
+    }
+    <EncodingHistoryList Versions="_history" CurrentVersion="Form.Version" Viewer="@_viewer" />
+    @if (_history.Count > 0)
+    {
+        <EditForm method="post" FormName="encoding-rollback" Model="Rollback" OnValidSubmit="RollbackAsync">
+            <input type="hidden" name="Rollback.ExpectedVersion" value="@Form.Version" />
+            <div class="field">
+                <label for="rollback-version">Version to restore</label>
+                <InputSelect id="rollback-version" @bind-Value="Rollback.Version">
+                    @foreach (var entry in _history)
+                    {
+                        <option value="@entry.Version">Version @entry.Version (saved @AdminFormat.Time(entry.CreatedAt))</option>
+                    }
+                </InputSelect>
+            </div>
+            <label class="check">
+                <InputCheckbox @bind-Value="Rollback.Confirm" />
+                I understand a new version will be created from the selected one.
+            </label>
+            <div class="actions">
+                <button type="submit" class="button">Restore selected version</button>
+            </div>
+        </EditForm>
+    }
+</section>
+
+<CapabilityPanel Probe="_probe" />
+
+@code {
+    [SupplyParameterFromForm(FormName = "encoding-settings")]
+    public EncodingFormModel Form
+    {
+        get => formValue ??= new();
+        set => formValue = value;
+    }
+
+    private EncodingFormModel? formValue;
+
+    [SupplyParameterFromForm(FormName = "encoding-rollback")]
+    public RollbackRequest Rollback
+    {
+        get => rollbackValue ??= new();
+        set => rollbackValue = value;
+    }
+
+    private RollbackRequest? rollbackValue;
+
+    [Inject] private ISettingsStore Store { get; set; } = default!;
+    [Inject] private EncodingSubmission Submission { get; set; } = default!;
+    [Inject] private ICapabilityDetector Detector { get; set; } = default!;
+    [Inject] private AuthenticationStateProvider Auth { get; set; } = default!;
+    [Inject] private IAuthorizationService Authorization { get; set; } = default!;
+
+    private string _viewer = string.Empty;
+    private CapabilityProbeResult _probe = new(null, "FFmpeg has not been checked.");
+    private IReadOnlyList<VersionedSettings> _history = [];
+    private EncodingOutcome? _outcome;
+    private EncodingOutcome? _rollbackOutcome;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _viewer = await AdminIdentity.RequireSuperAdminAsync(Auth, Authorization);
+        if (!Form.IsBound)
+        {
+            Form = EncodingFormMapper.From(await Store.CurrentAsync(Ct));
+        }
+
+        _probe = await CapabilityProbe.ReadAsync(Detector, Ct);
+        await LoadHistoryAsync();
+    }
+
+    private async Task SaveAsync(EditContext context)
+    {
+        var actor = await AdminIdentity.RequireSuperAdminAsync(Auth, Authorization);
+        var outcome = await Submission.ReviewOrSaveAsync(Form, _probe, actor, Ct);
+        _outcome = outcome;
+        ApplyOutcome(outcome);
+        await LoadHistoryAsync();
+    }
+
+    private async Task RollbackAsync(EditContext context)
+    {
+        var actor = await AdminIdentity.RequireSuperAdminAsync(Auth, Authorization);
+        var outcome = await Submission.RollbackAsync(Rollback, _probe, actor, Ct);
+        _rollbackOutcome = outcome;
+        if (outcome.Saved is { } restored)
+        {
+            Form = EncodingFormMapper.From(restored);
+            Rollback.Confirm = false;
+        }
+
+        await LoadHistoryAsync();
+    }
+
+    private void ApplyOutcome(EncodingOutcome outcome)
+    {
+        if (outcome.Saved is { } saved)
+        {
+            Form = EncodingFormMapper.From(saved);
+        }
+        else if (outcome.Review is { } review)
+        {
+            Form.ReviewDigest = review.Digest;
+            Form.ConfirmChanges = false;
+        }
+    }
+
+    private async Task LoadHistoryAsync()
+    {
+        _history = await Store.HistoryAsync(EncodingSubmission.HistoryLimit, Ct);
+    }
+}

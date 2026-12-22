@@ -1,0 +1,51 @@
+@using Microsoft.AspNetCore.Authorization
+@inject IAuthorizationService Authorization
+@inject NavigationManager Navigation
+
+<nav class="app-rail" aria-label="Primary">
+    <ul>
+        @foreach (var item in _items)
+        {
+            <li>
+                <a href="@item.Href" class="rail-@item.Icon" aria-current="@CurrentFor(item)">@item.Label</a>
+            </li>
+        }
+    </ul>
+</nav>
+
+@code {
+    [CascadingParameter] private HttpContext? HttpContext { get; set; }
+
+    private readonly List<RailItem> _items =
+    [
+        new("/", "Home", "home", "/"),
+        new("/categories", "Categories", "categories", "/categor"),
+        new("/about", "About", "about", "/about"),
+    ];
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (await AllowsAsync(Policies.Author))
+        {
+            _items.Add(new("/manage", "Manage", "manage", "/manage"));
+        }
+
+        if (await AllowsAsync(Policies.SuperAdmin))
+        {
+            _items.Add(new("/admin", "Admin", "admin", "/admin"));
+        }
+    }
+
+    private async Task<bool> AllowsAsync(string policy) =>
+        HttpContext?.User is { Identity.IsAuthenticated: true } user
+        && (await Authorization.AuthorizeAsync(user, policy)).Succeeded;
+
+    private string? CurrentFor(RailItem item)
+    {
+        var path = new Uri(Navigation.Uri).AbsolutePath;
+        var isCurrent = item.Match == "/" ? path == "/" : path.StartsWith(item.Match, StringComparison.OrdinalIgnoreCase);
+        return isCurrent ? "page" : null;
+    }
+
+    private sealed record RailItem(string Href, string Label, string Icon, string Match);
+}

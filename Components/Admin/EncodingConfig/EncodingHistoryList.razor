@@ -1,0 +1,42 @@
+@if (Versions.Count == 0)
+{
+    <p>No saved versions yet.</p>
+}
+else
+{
+    <div class="table-wrap">
+        <table>
+            <caption>Recent versions</caption>
+            <thead>
+                <tr>
+                    <th scope="col">Version</th>
+                    <th scope="col">Saved</th>
+                    <th scope="col">Saved by</th>
+                    <th scope="col">Enabled presets</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var entry in Versions)
+                {
+                    <tr>
+                        <th scope="row">@entry.Version@(entry.Version == CurrentVersion ? " (current)" : "")</th>
+                        <td>@AdminFormat.Time(entry.CreatedAt)</td>
+                        <td title="@entry.Actor">@ActorLabel.For(entry.Actor, Viewer)</td>
+                        <td>@EnabledPresets(entry.Settings)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    [Parameter] public IReadOnlyList<VersionedSettings> Versions { get; set; } = [];
+
+    [Parameter] public int CurrentVersion { get; set; }
+
+    [Parameter] public string Viewer { get; set; } = string.Empty;
+
+    private static string EnabledPresets(EncodingSettings settings) =>
+        string.Join(", ", settings.Presets.Where(preset => preset.Enabled).Select(preset => preset.Name));
+}

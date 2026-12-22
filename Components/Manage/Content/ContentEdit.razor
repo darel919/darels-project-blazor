@@ -1,0 +1,330 @@
+@page "/manage/content/edit"
+@attribute [Authorize(Policy = Policies.Author)]
+@using Microsoft.AspNetCore.Authorization
+@using dpOnDotnet.Auth
+@using dpOnDotnet.Components.Admin.Shared
+@using dpOnDotnet.Components.Manage.Shared
+@using dpOnDotnet.Media
+@using dpOnDotnet.Processing.Jobs
+@using dpOnDotnet.Projects
+@using dpOnDotnet.Settings
+
+@inject IProjectStore ProjectStore
+@inject ICategoryStore CategoryStore
+@inject IMediaStorage MediaStorage
+@inject ProjectInventory Inventory
+@inject IAuditLog AuditLog
+@inject NavigationManager Navigation
+
+<ManageHead>
+    <link rel="stylesheet" href="css/admin.css" />
+    <link rel="stylesheet" href="css/editor.css" />
+</ManageHead>
+<PageTitle>Edit content · Manage</PageTitle>
+<ManageNav Current="content" />
+
+<div class="manage-page">
+@if (project is null)
+{
+    <h1>Content not found</h1>
+    <p>This project does not exist. <a href="/manage/content">Back to content</a></p>
+}
+else
+{
+    <div class="editor-bar">
+        <div class="editor-title">
+            <h1>@project.Title</h1>
+        </div>
+        <a class="button" href="/manage/content">Cancel</a>
+        <button type="submit" class="button primary" form="project-edit-form">Save</button>
+    </div>
+
+    @if (Notice == "saved")
+    {
+        <p class="notice" role="status">Changes saved.</p>
+    }
+    @if (Notice == "archived")
+    {
+        <p class="notice" role="status">Project archived. Source files were not deleted.</p>
+    }
+    @if (conflictMessage is not null)
+    {
+        <div class="alert" role="alert" tabindex="-1" data-focus-on-load>
+            @conflictMessage <a href="@ContentUrls.Edit(project.Id)">Reload the latest version</a>
+        </div>
+    }
+    @if (saveError is not null)
+    {
+        <div class="alert" role="alert" tabindex="-1" data-focus-on-load>@saveError</div>
+    }
+
+    <div class="editor">
+    <section class="panel editor-preview" aria-labelledby="preview-heading">
+        <h2 id="preview-heading" class="visually-hidden">Preview</h2>
+        <ContentPreview Source="@previewSource" PosterUrl="@(hasThumbnail ? MediaUrls.Thumbnail(project.Id) : null)" Width="@project.Width" Height="@project.Height" />
+        <dl class="facts">
+            <dt>Status</dt>
+            <dd>@(project.ArchivedAt is null ? "Active" : "Archived")</dd>
+            <dt>Duration</dt>
+            <dd>@DurationText(project)</dd>
+            <dt>Output size</dt>
+            <dd>@OutputText(project)</dd>
+            <dt>Playback</dt>
+            <dd>@(project.AssetVersion is null ? "Legacy master" : $"Asset version {project.AssetVersion}")</dd>
+            @if (usage is not null)
+            {
+                <dt>Storage</dt>
+                <dd>@AdminFormat.Bytes(usage.TotalBytes)</dd>
+                <dt>Originals</dt>
+                <dd>@AdminFormat.Bytes(usage.OriginalBytes)</dd>
+                <dt>Video streams</dt>
+                <dd>@AdminFormat.Bytes(usage.StreamBytes + usage.LegacyBytes)</dd>
+            }
+        </dl>
+    </section>
+
+    <div class="editor-main">
+    <section class="panel" aria-labelledby="details-heading">
+        <h2 id="details-heading">Details</h2>
+        <EditForm Model="@Form" FormName="project-edit" method="post" OnValidSubmit="SaveAsync" Context="editContext" class="manage-form" id="project-edit-form">
+            <DataAnnotationsValidator />
+            <input type="hidden" name="Form.Version" value="@Form.Version" />
+
+            <div class="field">
+                <label for="edit-title">Title</label>
+                <InputText id="edit-title" @bind-Value="Form.Title" />
+                <ValidationMessage For="@(() => Form.Title)" class="field-error" />
+            </div>
+
+            <div class="field">
+                <label for="edit-description">Description</label>
+                <InputTextArea id="edit-description" rows="5" @bind-Value="Form.Description" />
+                <ValidationMessage For="@(() => Form.Description)" class="field-error" />
+            </div>
+
+            <div class="field-pair">
+                <div class="field">
+                    <label for="edit-creator">Creator</label>
+                    <InputText id="edit-creator" @bind-Value="Form.Creator" />
+                    <ValidationMessage For="@(() => Form.Creator)" class="field-error" />
+                </div>
+
+                <div class="field">
+                    <label for="edit-recorded">Record date</label>
+                    <input id="edit-recorded" type="date" name="Form.RecordDate" value="@Form.RecordDate" required />
+                    <ValidationMessage For="@(() => Form.RecordDate)" class="field-error" />
+                </div>
+            </div>
+
+            <div class="field">
+                <label for="edit-youtube">YouTube ID (optional)</label>
+                <InputText id="edit-youtube" @bind-Value="Form.YouTubeId" />
+                <p class="hint">Only the 11-character ID, not the full link.</p>
+                <ValidationMessage For="@(() => Form.YouTubeId)" class="field-error" />
+            </div>
+
+            <fieldset class="field">
+                <legend>Categories</legend>
+                <div class="chips">
+                    @foreach (var category in categories)
+                    {
+                        <label class="chip">
+                            <input type="checkbox" name="Form.CategoryIds" value="@category.Id" checked="@Form.CategoryIds.Contains(category.Id)" />
+                            <span>@category.Title</span>
+                            @if (category.IsHidden)
+                            {
+                                <span class="badge">Hidden</span>
+                            }
+                        </label>
+                    }
+                </div>
+            </fieldset>
+
+            <div class="field">
+                <label class="switch-row">
+                    <InputCheckbox id="edit-published" class="switch" role="switch" disabled="@(project.UploadStatus != "done")" @bind-Value="Form.Published" />
+                    Published
+                </label>
+                <p class="hint">A project is public only when processing has finished, it is published, not archived, and none of its categories is hidden.</p>
+            </div>
+        </EditForm>
+    </section>
+
+    @if (streams.Count > 0)
+    {
+        <StreamTable Streams="@streams" />
+    }
+
+    @if (project.ArchivedAt is null)
+    {
+        <section class="panel danger" aria-labelledby="archive-heading">
+            <h2 id="archive-heading">Archive</h2>
+            <p>Archiving removes this project from public pages. Source files, HLS outputs and thumbnails are <strong>not deleted</strong>.</p>
+            <EditForm Model="@ArchiveForm" FormName="project-archive" method="post" OnValidSubmit="ArchiveAsync" Context="archiveContext" class="manage-form">
+                <DataAnnotationsValidator />
+                <input type="hidden" name="ArchiveForm.Version" value="@project.Version" />
+                <label class="check">
+                    <InputCheckbox @bind-Value="ArchiveForm.Confirm" />
+                    I understand that archiving does not delete source files.
+                </label>
+                <ValidationMessage For="@(() => ArchiveForm.Confirm)" class="field-error" />
+                <div class="actions">
+                    <button type="submit" class="button danger">Archive project</button>
+                </div>
+            </EditForm>
+        </section>
+    }
+    </div>
+
+    <section class="panel editor-thumbnail" aria-labelledby="thumbnail-heading">
+        <h2 id="thumbnail-heading">Thumbnail</h2>
+        <ThumbnailReplace ProjectId="@project.Id" Title="@project.Title" HasThumbnail="@hasThumbnail" />
+    </section>
+    </div>
+}
+</div>
+
+@code {
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    [SupplyParameterFromQuery(Name = "id")]
+    public string? Id { get; set; }
+
+    [SupplyParameterFromQuery(Name = "notice")]
+    public string? Notice { get; set; }
+
+    [SupplyParameterFromForm(FormName = "project-edit")]
+    public ContentEditModel Form
+    {
+        get => formValue ??= new();
+        set => formValue = value;
+    }
+
+    private ContentEditModel? formValue;
+
+    [SupplyParameterFromForm(FormName = "project-archive")]
+    public ArchiveProjectModel ArchiveForm
+    {
+        get => archiveFormValue ??= new();
+        set => archiveFormValue = value;
+    }
+
+    private ArchiveProjectModel? archiveFormValue;
+
+    private const string ConflictText = "This project changed after you opened it. Your input is still here; copy what you need, reload, and apply it again.";
+
+    private Project? project;
+    private IReadOnlyList<Category> categories = [];
+    private string? previewSource;
+    private bool hasThumbnail;
+    private ProjectStorage? usage;
+    private IReadOnlyList<DeliveredStream> streams = [];
+    private string? conflictMessage;
+    private string? saveError;
+
+    private CancellationToken Ct => HttpContext.RequestAborted;
+
+    protected override async Task OnInitializedAsync()
+    {
+        project = Id is null ? null : await ProjectStore.FindAsync(Id, Ct);
+        if (project is null)
+        {
+            return;
+        }
+
+        categories = await CategoryStore.ListAsync(true, Ct);
+        previewSource = PreviewSourceFor(project);
+        hasThumbnail = MediaStorage.ResolveThumbnail(project.Id) is not null;
+        usage = Inventory.Measure(project.Id);
+        streams = await ReadStreamsAsync(project);
+        if (!IsEditSubmission())
+        {
+            Form = ContentEditModel.From(project);
+        }
+    }
+
+    private async Task<IReadOnlyList<DeliveredStream>> ReadStreamsAsync(Project current) =>
+        current.AssetVersion is int version
+            && MediaStorage.ResolveAssetFile(current.Id, version, OutputValidator.MasterName) is { } master
+                ? DeliveredStreams.Read(await ReadTextAsync(master))
+                : [];
+
+    private async Task<string> ReadTextAsync(MediaFile file)
+    {
+        using var reader = new StreamReader(MediaStorage.OpenRead(file));
+        return await reader.ReadToEndAsync(Ct);
+    }
+
+    private bool IsEditSubmission() =>
+        HttpContext.Request.HasFormContentType && HttpContext.Request.Form.ContainsKey("Form.Version");
+
+    private async Task SaveAsync(EditContext context)
+    {
+        var current = project;
+        if (current is null)
+        {
+            return;
+        }
+
+        var knownCategoryIds = (await CategoryStore.ListAsync(true, Ct)).Select(category => category.Id).ToHashSet();
+        if (Form.CategoryIds.Any(id => !knownCategoryIds.Contains(id)))
+        {
+            saveError = "One of the selected categories no longer exists. Reload the page and choose again.";
+            return;
+        }
+
+        try
+        {
+            await ProjectStore.UpdateAsync(Form.ApplyTo(current), Ct);
+        }
+        catch (ConflictException)
+        {
+            await AuditLog.WriteAsync(HttpContext.User.Actor(), "project.update", current.Id, "conflict", $"expected version {Form.Version}", Ct);
+            conflictMessage = ConflictText;
+            return;
+        }
+
+        await AuditLog.WriteAsync(HttpContext.User.Actor(), "project.update", current.Id, "succeeded", $"expected version {Form.Version}", Ct);
+        Navigation.NavigateTo(ContentUrls.Edit(current.Id, "saved"), forceLoad: true);
+    }
+
+    private async Task ArchiveAsync(EditContext context)
+    {
+        var current = project;
+        if (current is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await ProjectStore.ArchiveAsync(current.Id, ArchiveForm.Version, Ct);
+        }
+        catch (ConflictException)
+        {
+            await AuditLog.WriteAsync(HttpContext.User.Actor(), "project.archive", current.Id, "conflict", $"expected version {ArchiveForm.Version}", Ct);
+            conflictMessage = ConflictText;
+            return;
+        }
+
+        await AuditLog.WriteAsync(HttpContext.User.Actor(), "project.archive", current.Id, "succeeded", null, Ct);
+        Navigation.NavigateTo(ContentUrls.Edit(current.Id, "archived"), forceLoad: true);
+    }
+
+    private string? PreviewSourceFor(Project current)
+    {
+        if (current.AssetVersion is int version)
+        {
+            return MediaUrls.AssetMaster(current.Id, version);
+        }
+
+        return MediaStorage.HasLegacyMaster(current.Id) ? MediaUrls.LegacyMaster(current.Id) : null;
+    }
+
+    private static string DurationText(Project current) =>
+        current.DurationSeconds is double seconds ? $"{Math.Round(seconds)} s" : "Not processed yet";
+
+    private static string OutputText(Project current) =>
+        current.Width is int width && current.Height is int height ? $"{width}×{height}" : "Not processed yet";
+}
