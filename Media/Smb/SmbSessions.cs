@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Net.Sockets;
 using SMBLibrary;
 using SMBLibrary.Client;
@@ -10,14 +9,16 @@ internal sealed class SmbStatusException(NTStatus status) : IOException($"The me
     public NTStatus Status { get; } = status;
 }
 
-internal sealed class SmbSessions(SmbOptions options) : IDisposable
+internal sealed class SmbSessions(SmbOptions options, TimeProvider clock) : IDisposable
 {
     private const int MaxSessions = 8;
     private const int ResponseTimeoutMilliseconds = 30_000;
     private static readonly TimeSpan SlotTimeout = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan ConnectTimeout = TimeSpan.FromSeconds(5);
 
-    private readonly ConcurrentBag<Session> idle = [];
+    private static readonly TimeSpan IdleLifetime = TimeSpan.FromMinutes(1);
+
+    private readonly IdlePool<Session> idle = new(IdleLifetime, clock);
     private readonly SemaphoreSlim slots = new(MaxSessions, MaxSessions);
 
     public T Run<T>(Func<ISMBFileStore, T> operation)
@@ -51,13 +52,7 @@ internal sealed class SmbSessions(SmbOptions options) : IDisposable
         return true;
     });
 
-    public void Dispose()
-    {
-        while (idle.TryTake(out var session))
-        {
-            session.Dispose();
-        }
-    }
+    public void Dispose() => idle.Dispose();
 
     private T RunWithReconnect<T>(Func<ISMBFileStore, T> operation)
     {
@@ -78,7 +73,7 @@ internal sealed class SmbSessions(SmbOptions options) : IDisposable
         try
         {
             var result = operation(session.Store);
-            idle.Add(session);
+            idle.Return(session);
             return result;
         }
         catch (Exception exception)
@@ -92,7 +87,7 @@ internal sealed class SmbSessions(SmbOptions options) : IDisposable
             }
             else
             {
-                idle.Add(session);
+                idle.Return(session);
             }
 
             throw;
