@@ -12,14 +12,14 @@ public sealed class SmbMediaFiles : IMediaFiles, IDisposable
     private readonly SmbSessions sessions;
     private readonly string prefix;
 
-    public SmbMediaFiles(SmbOptions options, string workRoot)
+    public SmbMediaFiles(SmbOptions options, string workRoot, TimeProvider clock)
     {
         if (options.Share.Length == 0 || options.User.Length == 0 || options.Password.Length == 0)
         {
             throw new InvalidOperationException("Smb:Server is set, so Smb:Share, Smb:User and Smb:Password are required.");
         }
 
-        sessions = new SmbSessions(options);
+        sessions = new SmbSessions(options, clock);
         prefix = string.Join('\\', options.Path.Split(['/', '\\'], StringSplitOptions.RemoveEmptyEntries));
         WorkRoot = workRoot;
         var checkouts = Path.Combine(workRoot, CheckoutDirectory);

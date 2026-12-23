@@ -33,7 +33,7 @@ public static class MediaServiceCollectionExtensions
         }
 
         ReserveThreadsForBlockingShareCalls();
-        return new SmbMediaFiles(smb, Path.GetFullPath(Path.Combine(contentRoot, storage.WorkDirectory)));
+        return new SmbMediaFiles(smb, Path.GetFullPath(Path.Combine(contentRoot, storage.WorkDirectory)), services.GetRequiredService<TimeProvider>());
     }
 
     private static void ReserveThreadsForBlockingShareCalls()
