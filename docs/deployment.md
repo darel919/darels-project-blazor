@@ -169,6 +169,8 @@ In the container the app runs as `app` (UID 1654), which owns `/app/data`. On th
 
 An upload needs free space of at least twice its size, both on the share and on the VM disk. During a conversion `/app/data/work` holds a copy of the original and the new streams; both are removed when the job ends. `dp-checkout` leftovers from a crash are cleared at startup.
 
+In SMB mode the app keeps a copy of each thumbnail in `/app/data/work/dp-thumbnail-cache` and serves browsing from it, so home and category pages do not wait for the share. It copies public projects' thumbnails at startup and every hour, copies any other one on first request, and updates the copy when a thumbnail is replaced in the app. A file changed directly on the share appears within an hour. The folder is safe to delete. Playback still reads from the share.
+
 ## 7. Sentinel file
 
 `Storage__SentinelFile` is optional. The app already reports storage as unavailable when it cannot sign in or cannot find `Smb__Path`. In local mode, set it to a marker file so an unmounted folder is not mistaken for an empty library. Names must not start with a dot.

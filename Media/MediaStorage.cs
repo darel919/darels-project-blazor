@@ -1,22 +1,33 @@
 using System.Globalization;
+using dpOnDotnet.Media.Thumbnails;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
 namespace dpOnDotnet.Media;
 
 public sealed class MediaStorage : IMediaStorage
 {
+    private const string ThumbnailMirrorDirectory = "dp-thumbnail-cache";
+
     private readonly StorageOptions options;
     private readonly IMediaFiles files;
     private readonly MediaTree work;
     private readonly StorageProbe probe;
+    private readonly ThumbnailMirror? mirror;
+    private readonly ILogger logger;
 
-    public MediaStorage(IOptions<StorageOptions> options, IMediaFiles files, TimeProvider clock)
+    public MediaStorage(IOptions<StorageOptions> options, IMediaFiles files, TimeProvider clock,
+        ILogger<MediaStorage>? logger = null)
     {
         this.options = options.Value;
         ValidateLayout(this.options);
         this.files = files;
         work = new MediaTree(files.WorkRoot);
         probe = new StorageProbe(files, this.options, clock);
+        mirror = files.WorkIsOnTheStore
+            ? null
+            : new ThumbnailMirror(Path.Combine(files.WorkRoot, ThumbnailMirrorDirectory), files);
+        this.logger = logger ?? NullLogger<MediaStorage>.Instance;
     }
 
     public StorageHealth Check() => probe.Check();
@@ -56,8 +67,38 @@ public sealed class MediaStorage : IMediaStorage
 
     public MediaFile? ResolveThumbnail(string projectId) =>
         MediaNames.IsSafeId(projectId)
-            ? Find(ThumbnailKey(projectId)) ?? Find($"{projectId}_720p.jpg")
+            ? mirror?.Find(projectId) ?? RefreshThumbnail(projectId)
             : null;
+
+    public MediaFile? RefreshThumbnail(string projectId)
+    {
+        RequireId(projectId, nameof(projectId));
+        var source = Find(ThumbnailKey(projectId)) ?? Find($"{projectId}_720p.jpg");
+        if (mirror is null)
+        {
+            return source;
+        }
+
+        if (source is null)
+        {
+            if (IsMounted())
+            {
+                mirror.Remove(projectId);
+            }
+
+            return null;
+        }
+
+        try
+        {
+            return mirror.Store(projectId, source);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            logger.LogWarning(exception, "Thumbnail for {ProjectId} is served from the share; the local copy failed.", projectId);
+            return source;
+        }
+    }
 
     public bool HasLegacyMaster(string projectId) =>
         ResolveLegacyFile($"{projectId}_master.m3u8") is not null;
@@ -109,6 +150,7 @@ public sealed class MediaStorage : IMediaStorage
     {
         RequireId(projectId, nameof(projectId));
         using var kept = await KeepAsync(localPath, ThumbnailKey(projectId), ct);
+        mirror?.Remove(projectId);
     }
 
     public IReadOnlyList<int> PublishedVersions(string projectId)

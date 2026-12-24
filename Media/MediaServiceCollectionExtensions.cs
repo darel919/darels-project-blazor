@@ -1,4 +1,5 @@
 using dpOnDotnet.Media.Smb;
+using dpOnDotnet.Media.Thumbnails;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 
@@ -18,6 +19,7 @@ public static class MediaServiceCollectionExtensions
         services.AddSingleton<MediaAccessGate>();
         services.AddSingleton<MediaDelivery>();
         services.AddSingleton<ProjectInventory>();
+        services.AddHostedService<ThumbnailSync>();
         services.AddExceptionHandler<StorageUnavailableHandler>();
         return services;
     }

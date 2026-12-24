@@ -29,6 +29,7 @@ public interface IMediaStorage
     MediaFile? ResolveLegacyFile(string fileName);
     MediaFile? ResolveAssetFile(string projectId, int assetVersion, string relativePath);
     MediaFile? ResolveThumbnail(string projectId);
+    MediaFile? RefreshThumbnail(string projectId);
     bool HasLegacyMaster(string projectId);
     Stream OpenRead(MediaFile file);
     Task<LocalCopy?> CheckoutAsync(string key, CancellationToken ct);
